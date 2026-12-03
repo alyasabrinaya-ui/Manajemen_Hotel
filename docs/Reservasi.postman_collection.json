@@ -1,0 +1,317 @@
+{
+  "info": {
+    "name": "ArunaStay — REST API Reservasi",
+    "description": "Jalankan pada basis data demo. Isi variabel akun resepsionis dan ID kamar yang kosong dua hari dari sekarang. Koleksi membuat dan membatalkan satu reservasi walk-in.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "staff_email",
+      "value": ""
+    },
+    {
+      "key": "staff_password",
+      "value": ""
+    },
+    {
+      "key": "kamar_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 · Ambil sesi dan token CSRF",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "text/html"
+          }
+        ],
+        "url": "{{base_url}}/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const meta = pm.response.text().match(/name=\"csrf-token\" content=\"([^\"]+)\"/);",
+              "pm.test(\"Token CSRF tersedia\", () => pm.expect(meta).to.exist);",
+              "if (meta) pm.collectionVariables.set(\"csrf_token\", meta[1]);",
+              "function tanggal(hari) {",
+              "    return new Date(Date.now() + (hari * 24 + 7) * 3600000).toISOString().slice(0, 10);",
+              "}",
+              "pm.collectionVariables.set(\"check_in\", tanggal(2));",
+              "pm.collectionVariables.set(\"check_out\", tanggal(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · Masuk sebagai resepsionis",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "text/html"
+          },
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{staff_email}}\",\n  \"password\": \"{{staff_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 · Ambil token sesudah masuk",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "text/html"
+          }
+        ],
+        "url": "{{base_url}}/reservasi"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const meta = pm.response.text().match(/name=\"csrf-token\" content=\"([^\"]+)\"/);",
+              "pm.test(\"Token CSRF tersedia\", () => pm.expect(meta).to.exist);",
+              "if (meta) pm.collectionVariables.set(\"csrf_token\", meta[1]);",
+              "pm.test(\"Halaman resepsionis\", () => pm.expect(pm.response.text()).to.include(\"Kelola reservasi\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 · Daftar reservasi",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/reservasi"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Data berpaginasi\", () => pm.expect(pm.response.json().meta).to.have.property(\"current_page\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 · Buat reservasi walk-in",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/reservasi",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kamar_id\": \"{{kamar_id}}\",\n  \"tanggal_check_in\": \"{{check_in}}\",\n  \"tanggal_check_out\": \"{{check_out}}\",\n  \"jumlah_tamu\": 1,\n  \"nama\": \"Walk-in Koleksi Demo\",\n  \"no_identitas\": \"DEMO-001\",\n  \"no_hp\": \"0800123456\",\n  \"email\": \"walk-in@example.test\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const reservasiBaru = pm.response.json().data;",
+              "pm.test(\"Status awal sesuai\", () => pm.expect(reservasiBaru.status).to.eql(\"menunggu_pembayaran\"));",
+              "if (reservasiBaru) pm.collectionVariables.set(\"reservasi_id\", reservasiBaru.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 · Lihat detail",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/reservasi/{{reservasi_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Kode reservasi tersedia\", () => pm.expect(pm.response.json().data.kode_reservasi).to.include(\"HTL-\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 · Ubah permintaan khusus",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/reservasi/{{reservasi_id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kamar_id\": \"{{kamar_id}}\",\n  \"tanggal_check_in\": \"{{check_in}}\",\n  \"tanggal_check_out\": \"{{check_out}}\",\n  \"jumlah_tamu\": 1,\n  \"permintaan_khusus\": \"Kamar tenang\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Catatan berubah\", () => pm.expect(pm.response.json().data.permintaan_khusus).to.eql(\"Kamar tenang\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 · Batalkan reservasi",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/reservasi/{{reservasi_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 · Pastikan riwayat tetap tersedia",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/reservasi/{{reservasi_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Status dibatalkan\", () => pm.expect(pm.response.json().data.status).to.eql(\"dibatalkan\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
