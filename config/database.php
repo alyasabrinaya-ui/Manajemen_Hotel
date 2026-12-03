@@ -64,6 +64,26 @@ return [
             ]) : [],
         ],
 
+
+'mysql_source' => [
+    'driver' => 'mysql',
+    'url' => env('DB_SOURCE_URL'),
+    'host' => env('DB_SOURCE_HOST', '127.0.0.1'),
+    'port' => env('DB_SOURCE_PORT', '3306'),
+    'database' => env('DB_SOURCE_DATABASE', 'manajemen_hotel'),
+    'username' => env('DB_SOURCE_USERNAME', 'root'),
+    'password' => env('DB_SOURCE_PASSWORD', ''),
+    'unix_socket' => env('DB_SOURCE_SOCKET', ''),
+    'charset' => 'utf8mb4',
+    'collation' => 'utf8mb4_unicode_ci',
+    'prefix' => '',
+    'prefix_indexes' => true,
+    'strict' => true,
+    'engine' => null,
+    'options' => [],
+],
+
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
@@ -96,7 +116,7 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
-            'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'sslmode' => env('DB_SSLMODE', 'require'),
         ],
 
         'sqlsrv' => [

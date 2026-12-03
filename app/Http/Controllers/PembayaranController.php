@@ -29,7 +29,10 @@ class PembayaranController extends Controller
         }
 
         $request->validate(['bukti_bayar' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120']]);
-        $path = $request->file('bukti_bayar')->store('bukti-bayar', 'local');
+        $path = $request->file('bukti_bayar')->store(
+            'bukti-bayar',
+            config('hotel.disk_bukti')
+        );
         abort_unless($path, 500, 'Bukti pembayaran gagal disimpan.');
 
         try {
@@ -49,29 +52,33 @@ class PembayaranController extends Controller
                 return $lama;
             }, attempts: 5);
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($path);
+            Storage::disk(config('hotel.disk_bukti'))->delete($path);
             throw $exception;
         }
 
         if ($lama) {
-            Storage::disk('local')->delete($lama);
+            Storage::disk(config('hotel.disk_bukti'))->delete($lama);
         }
 
         return back()->with('success', 'Bukti pembayaran terkirim. Status reservasi: menunggu konfirmasi resepsionis.');
     }
 
     // Menampilkan bukti (gambar/PDF) langsung di halaman, bukan diunduh.
-    public function bukti(Reservasi $reservasi)
-    {
-        Gate::authorize('lihatBukti', $reservasi);
-        $path = $reservasi->pembayaran?->bukti_bayar;
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+   
+public function bukti(Reservasi $reservasi)
+{
+    Gate::authorize('lihatBukti', $reservasi);
 
-        return Storage::disk('local')->response($path, null, [
-            'Cache-Control' => 'private, no-store',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
-    }
+    $path = $reservasi->pembayaran?->bukti_bayar;
+    $disk = Storage::disk(config('hotel.disk_bukti'));
+
+    abort_unless($path && $disk->exists($path), 404);
+
+    return $disk->response($path, null, [
+        'Cache-Control' => 'private, no-store',
+        'X-Content-Type-Options' => 'nosniff',
+    ]);
+}
 
     // Keputusan resepsionis: valid / ditolak (online), tunai / transfer (offline).
     public function verifikasi(Request $request, Reservasi $reservasi)

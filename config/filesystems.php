@@ -29,6 +29,28 @@ return [
     */
 
     'disks' => [
+        'supabase_foto' => [
+    'driver' => 's3',
+    'key' => env('SUPABASE_S3_KEY'),
+    'secret' => env('SUPABASE_S3_SECRET'),
+    'region' => env('SUPABASE_S3_REGION'),
+    'bucket' => 'arunastay-foto',
+    'endpoint' => env('SUPABASE_S3_ENDPOINT'),
+    'url' => env('SUPABASE_STORAGE_PUBLIC_URL'),
+    'use_path_style_endpoint' => true,
+    'throw' => true,
+],
+
+'supabase_bukti' => [
+    'driver' => 's3',
+    'key' => env('SUPABASE_S3_KEY'),
+    'secret' => env('SUPABASE_S3_SECRET'),
+    'region' => env('SUPABASE_S3_REGION'),
+    'bucket' => 'arunastay-bukti',
+    'endpoint' => env('SUPABASE_S3_ENDPOINT'),
+    'use_path_style_endpoint' => true,
+    'throw' => true,
+],
 
         'local' => [
             'driver' => 'local',
@@ -36,6 +58,7 @@ return [
             'serve' => true,
             'throw' => false,
             'report' => false,
+
         ],
 
         'public' => [

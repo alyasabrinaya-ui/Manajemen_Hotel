@@ -12,9 +12,13 @@ class FotoTipeKamar extends Model
 
     protected $fillable = ['tipe_kamar_id', 'path', 'keterangan', 'urutan'];
 
+
 public function url(): string
 {
-    if (preg_match('/^https?:\/\//i', $this->path)) {
+    if (
+        str_starts_with($this->path, 'http://') ||
+        str_starts_with($this->path, 'https://')
+    ) {
         return $this->path;
     }
 
@@ -24,6 +28,7 @@ public function url(): string
 
     return Storage::disk(config('hotel.disk_foto'))->url($this->path);
 }
+
     public function tipeKamar(): BelongsTo
     {
         return $this->belongsTo(TipeKamar::class);

@@ -35,22 +35,30 @@ class TipeKamar extends Model
     }
 
    
+
 public function fotoUrl(): string
 {
     if (! $this->foto) {
         return asset('images/standard.jpg');
     }
 
-    if (preg_match('/^https?:\/\//i', $this->foto)) {
+    // Foto dari internet (Unsplash, Pexels, dan lainnya).
+    if (
+        str_starts_with($this->foto, 'http://') ||
+        str_starts_with($this->foto, 'https://')
+    ) {
         return $this->foto;
     }
 
+    // Foto bawaan folder public/images.
     if (str_starts_with($this->foto, 'images/')) {
         return asset($this->foto);
     }
 
+    // Foto dari Supabase Storage.
     return Storage::disk(config('hotel.disk_foto'))->url($this->foto);
 }
+
 
 
     public function daftarFasilitas(): array
