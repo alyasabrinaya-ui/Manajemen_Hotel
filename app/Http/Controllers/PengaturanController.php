@@ -27,13 +27,11 @@ class PengaturanController extends Controller
             'maks_malam' => ['required', 'integer', 'min:1', 'max:365'],
             'sarapan_per_malam' => ['required', 'integer', 'min:0', 'max:100000000'],
             'batas_bayar_menit' => ['required', 'integer', 'min:5', 'max:10080'],
-            'batas_bayar_ulang_menit' => ['required', 'integer', 'min:5', 'max:10080'],
             'bank_nama' => ['nullable', 'string', 'max:100'],
             'bank_rekening' => ['nullable', 'string', 'max:50'],
             'bank_pemilik' => ['nullable', 'string', 'max:150'],
         ], [
             'batas_bayar_menit.min' => 'Batas waktu pembayaran minimal 5 menit.',
-            'batas_bayar_ulang_menit.min' => 'Batas waktu unggah ulang minimal 5 menit.',
         ]);
 
         Pengaturan::simpan($data);

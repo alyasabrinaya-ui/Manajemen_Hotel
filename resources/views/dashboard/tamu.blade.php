@@ -1,13 +1,12 @@
 @extends('layouts.hotel')
 
-@section('title', 'Dashboard Tamu')
+@section('title', 'Dashboard')
 
 @section('content')
 <div class="spread section-heading">
     <div>
-        <p class="muted">Area tamu</p>
-        <h1>Halo, {{ $user->name }}!</h1>
-        <p class="muted">Selamat datang di {{ config('hotel.nama') }}.</p>
+        <h1>Halo, {{ $user->name }}</h1>
+        <p class="muted">Selamat datang kembali di {{ config('hotel.nama') }}.</p>
     </div>
     <a href="{{ route('katalog.tersedia') }}" class="button">Cari kamar</a>
 </div>
@@ -27,7 +26,7 @@
         @if ($aktif->daftarKamar()->isNotEmpty())
             <p>Nomor kamar: {{ $aktif->daftarKamar()->pluck('nomor_kamar')->implode(', ') }}</p>
         @endif
-        <a class="text-link" href="{{ route('reservasi.show', $aktif) }}">Lihat detail reservasi</a>
+        <a class="text-link" href="{{ route('reservasi.show', $aktif) }}">Lihat detail</a>
     </section>
 @elseif ($berikutnya)
     <section class="panel section">
@@ -45,16 +44,16 @@
             <div class="countdown" data-countdown="{{ $berikutnya->sisaDetikBayar() }}" style="margin:12px 0">
                 <small>Batas waktu pembayaran</small>
                 <div class="countdown-time" data-countdown-time>{{ gmdate('H:i:s', $berikutnya->sisaDetikBayar()) }}</div>
-                <p data-countdown-note>Bayar dan unggah bukti sebelum waktu habis agar reservasi tidak kedaluwarsa.</p>
+                <p data-countdown-note>Unggah bukti pembayaran sebelum waktu habis, atau reservasi akan dibatalkan.</p>
             </div>
         @endif
-        <a class="text-link" href="{{ route('reservasi.show', $berikutnya) }}">Lihat detail reservasi / bayar</a>
+        <a class="text-link" href="{{ route('reservasi.show', $berikutnya) }}">Lihat detail &amp; bayar</a>
     </section>
 @else
     <section class="panel section">
-        <h2>Belum ada reservasi aktif</h2>
-        <p class="muted">Temukan kamar yang sesuai untuk perjalananmu.</p>
-        <a href="{{ route('katalog.tersedia') }}" class="button">Periksa ketersediaan kamar</a>
+        <h2>Belum ada reservasi</h2>
+        <p class="muted">Cari kamar dan pilih tanggal menginapmu.</p>
+        <a href="{{ route('katalog.tersedia') }}" class="button">Cari kamar</a>
     </section>
 @endif
 
@@ -66,7 +65,7 @@
 
     @if ($terakhir->isEmpty())
         <div class="panel">
-            <p class="empty">Kamu belum memiliki riwayat reservasi.</p>
+            <p class="empty">Kamu belum pernah memesan kamar.</p>
         </div>
     @else
         <div class="panel table-scroll">
@@ -105,8 +104,8 @@
 @if ($rekomendasi->isNotEmpty())
     <section class="section">
         <div class="section-heading">
-            <h2>Rekomendasi kamar</h2>
-            <p class="muted">Pilihan kamar yang mungkin kamu sukai.</p>
+            <h2>Kamar populer</h2>
+            <p class="muted">Tipe kamar yang paling banyak dipesan.</p>
         </div>
 
         <div class="room-grid">

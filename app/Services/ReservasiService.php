@@ -418,11 +418,10 @@ class ReservasiService
                 'diverifikasi_pada' => now(),
             ]);
 
-            $reservasi->update([
-                'batas_pembayaran' => now()->addMinutes(
-                    max(1, Pengaturan::angka('batas_bayar_ulang_menit'))
-                ),
-            ]);
+            // Bukti ditolak: reservasi langsung dibatalkan dan kamarnya
+            // tersedia kembali. Alasan tetap tersimpan di data pembayaran.
+            $reservasi->update(['status' => 'dibatalkan']);
+            $this->lepasKamar($reservasi);
         }, attempts: 5);
     }
 

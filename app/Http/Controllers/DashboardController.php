@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Kamar;
 use App\Models\Reservasi;
 use App\Models\TipeKamar;
+use App\Services\ReservasiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 class DashboardController extends Controller
 {
+    public function __construct(private ReservasiService $service) {}
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -26,6 +29,9 @@ class DashboardController extends Controller
 
     public function tamu(Request $request)
     {
+        // Reservasi yang batas bayarnya lewat langsung dibatalkan saat halaman dibuka.
+        $this->service->kedaluwarsakanSemua();
+
         $user = $request->user();
         $reservasis = Reservasi::with(['tipeKamar', 'kamar', 'pembayaran'])
             ->whereHas('tamu', fn ($q) => $q->where('user_id', $user->id))
@@ -42,6 +48,8 @@ class DashboardController extends Controller
 
     public function resepsionis(Request $request)
     {
+        $this->service->kedaluwarsakanSemua();
+
         $hari = today()->toDateString();
 
         // Pencarian reservasi: dengan kode (boleh lengkap "ArunaStay-1234567890"

@@ -339,13 +339,14 @@
                     @endif
 
                     {{-- ===== TAMU: metode pembayaran + unggah bukti ===== --}}
-                    @if ($sebagaiTamu && $menungguBayar && $pembayaran?->status === 'ditolak')
+                    @if ($reservasi->status === 'dibatalkan' && $pembayaran?->status === 'ditolak')
                         <div class="alert-tolak">
-                            <strong>Bukti pembayaran ditolak</strong>
+                            <strong>Reservasi dibatalkan karena bukti pembayaran ditolak</strong>
                             Alasan resepsionis: {{ $pembayaran->catatan_verifikasi ?: '-' }}<br>
-                            Langkah selanjutnya: transfer sesuai total {{ $rupiah($reservasi->total_harga) }} bila diperlukan, lalu unggah bukti yang benar
-                            sebelum {{ $reservasi->batas_pembayaran?->format('d M Y, H:i') }} WIB. Reservasi tetap ditahan sampai batas waktu itu.
-                            Butuh bantuan? Hubungi {{ config('hotel.kontak.telepon') }} atau WhatsApp {{ config('hotel.kontak.whatsapp_tampil') }}.
+                            @if ($sebagaiTamu)
+                                Kamu bisa memesan lagi dari halaman <a href="{{ route('katalog.tersedia') }}">Cari Kamar</a>.
+                                Butuh bantuan? Hubungi {{ config('hotel.kontak.telepon') }} atau WhatsApp {{ config('hotel.kontak.whatsapp_tampil') }}.
+                            @endif
                         </div>
                     @endif
 
@@ -406,7 +407,7 @@
                                     <button type="submit" class="button">Konfirmasi pembayaran</button>
                                 </form>
 
-                                <form method="POST" action="{{ route('reservasi.verifikasi', $reservasi) }}" class="stack" data-confirm="Tolak pembayaran? Tamu akan diminta mengunggah bukti yang benar.">
+                                <form method="POST" action="{{ route('reservasi.verifikasi', $reservasi) }}" class="stack" data-confirm="Tolak pembayaran? Reservasi akan dibatalkan dan kamar tersedia kembali.">
                                     @csrf
                                     <input type="hidden" name="keputusan" value="ditolak">
                                     <input type="hidden" name="pembayaran_id" value="{{ $pembayaran->id }}">
@@ -415,8 +416,8 @@
                                         <span>Alasan penolakan (dibaca tamu)</span>
                                         <textarea name="alasan" rows="2" minlength="5" maxlength="500" required placeholder="Contoh: nominal transfer kurang Rp 50.000 / bukti tidak terbaca"></textarea>
                                     </label>
-                                    <p class="hint">Reservasi tidak dibatalkan. Tamu diberi batas waktu baru untuk mengunggah bukti yang benar.</p>
-                                    <button type="submit" class="button button-danger">Tolak pembayaran</button>
+                                    <p class="hint">Reservasi langsung dibatalkan dan kamarnya tersedia kembali. Alasan di atas akan dibaca tamu.</p>
+                                    <button type="submit" class="button button-danger">Tolak &amp; batalkan reservasi</button>
                                 </form>
                             </div>
                         @elseif ($pembayaran?->status === 'ditolak')

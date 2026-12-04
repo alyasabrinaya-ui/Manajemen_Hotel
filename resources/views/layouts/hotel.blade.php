@@ -2,6 +2,9 @@
     $pengguna = auth()->user();
     $sebagaiAdmin = $pengguna && $pengguna->can('lihat laporan') && ! $pengguna->can('kelola reservasi');
     $namaHotel = config('hotel.nama');
+    // Penanda menu yang sedang dibuka (dipakai semua peran, termasuk tamu yang belum login).
+    $aktif = fn (string ...$rute) => request()->routeIs(...$rute) ? 'aria-current="page"' : '';
+    $di = request()->routeIs('home');
 @endphp
 <!doctype html>
 <html lang="id">
@@ -22,12 +25,12 @@
             <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="menu-utama">Menu</button>
             <nav id="menu-utama" class="{{ $sebagaiAdmin ? 'admin-main-navigation' : '' }}" aria-label="Navigasi utama">
                 @unless ($sebagaiAdmin)
-                    <a href="{{ route('home') }}#katalog">Kamar &amp; Suite</a>
-                    <a href="{{ route('home') }}#kalender">Kalender</a>
-                    <a href="{{ route('katalog.tersedia') }}">Cari Kamar</a>
+                    <a href="{{ route('home') }}#katalog" @if($di) data-nav-hash="katalog" @endif {!! $aktif('home', 'katalog.show') !!}>Kamar &amp; Suite</a>
+                    <a href="{{ route('home') }}#kalender" @if($di) data-nav-hash="kalender" @endif>Kalender</a>
+                    <a href="{{ route('katalog.tersedia') }}" {!! $aktif('katalog.tersedia', 'reservasi.ringkasan', 'reservasi.masuk') !!}>Cari Kamar</a>
                 @endunless
                 @guest
-                    <a href="{{ route('login') }}">Masuk</a>
+                    <a href="{{ route('login') }}" {!! $aktif('login') !!}>Masuk</a>
                     <a class="button button-small" href="{{ route('register') }}">Daftar</a>
                 @else
                     @if ($sebagaiAdmin)
@@ -39,19 +42,19 @@
                         <a href="{{ route('admin.laporan') }}" @if(request()->routeIs('admin.laporan*')) aria-current="page" @endif>Laporan</a>
                     @else
                         @can('lihat reservasi sendiri')
-                            <a href="{{ route('tamu.dashboard') }}">Dashboard</a>
+                            <a href="{{ route('tamu.dashboard') }}" {!! $aktif('tamu.dashboard') !!}>Dashboard</a>
                         @endcan
                         @can('kelola reservasi')
-                            <a href="{{ route('resepsionis.dashboard') }}">Dashboard</a>
+                            <a href="{{ route('resepsionis.dashboard') }}" {!! $aktif('resepsionis.*') !!}>Dashboard</a>
                         @endcan
                         @role('tamu|resepsionis')
-                            <a href="{{ route('reservasi.index') }}">Reservasi</a>
+                            <a href="{{ route('reservasi.index') }}" {!! $aktif('reservasi.index', 'reservasi.show', 'reservasi.konfirmasi', 'reservasi.kamar.*', 'reservasi.bukti*', 'reservasi.verifikasi', 'reservasi.check-*') !!}>Reservasi</a>
                         @endrole
                         @can('ubah status kamar')
-                            <a href="{{ route('operasional.kamar') }}">Status Kamar</a>
+                            <a href="{{ route('operasional.kamar') }}" {!! $aktif('operasional.*') !!}>Status Kamar</a>
                         @endcan
                     @endif
-                    <a href="{{ route('profil.edit') }}" @if($sebagaiAdmin && request()->routeIs('profil.*')) aria-current="page" @endif>Profil</a>
+                    <a href="{{ route('profil.edit') }}" {!! $aktif('profil.*') !!}>Profil</a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button class="button button-small button-outline">Keluar</button>

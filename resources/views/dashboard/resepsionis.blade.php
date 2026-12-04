@@ -1,6 +1,6 @@
 @extends('layouts.hotel')
 
-@section('title', 'Dashboard Resepsionis')
+@section('title', 'Dashboard')
 
 @section('content')
 @php
@@ -14,27 +14,27 @@
 
 <div class="reception-dashboard">
 <div class="section-heading reception-dashboard-heading">
-    <p class="muted">Area operasional</p>
-    <h1>Dashboard Resepsionis</h1>
-    <p class="muted">Ringkasan aktivitas hotel hari ini, {{ today()->format('d M Y') }}.</p>
+    <p class="muted">Resepsionis</p>
+    <h1>Dashboard</h1>
+    <p class="muted">Kondisi hotel hari ini, {{ today()->format('d M Y') }}.</p>
 </div>
 
 <section class="metric-grid reception-metrics">
     <div class="panel metric"><span class="muted">Total kamar</span><strong>{{ $totalKamar }}</strong></div>
-    <div class="panel metric"><span class="muted">Kamar tersedia</span><strong>{{ $statusKamar['tersedia'] }}</strong></div>
+    <div class="panel metric"><span class="muted">Kamar kosong</span><strong>{{ $statusKamar['tersedia'] }}</strong></div>
     <div class="panel metric"><span class="muted">Kamar terisi</span><strong>{{ $statusKamar['terisi'] }}</strong></div>
     <div class="panel metric"><span class="muted">Okupansi</span><strong>{{ $okupansi }}%</strong></div>
 </section>
 
 <section class="section panel reception-dashboard-section" id="cari-reservasi">
     <div class="section-heading">
-        <p class="muted">Tamu yang sudah memesan</p>
+        <p class="muted">Cari dengan kode atau tanggal</p>
         <h2>Cari reservasi</h2>
     </div>
     <form class="filters" method="GET" action="{{ route('resepsionis.dashboard') }}#cari-reservasi">
-        <x-field name="kode" label="Kode reservasi" :value="$kodeCari" placeholder="Contoh: ArunaStay-1234567890 atau 1234567890" maxlength="50" />
-        <x-field name="jenis_tanggal" label="Cari berdasarkan" type="select">
-            <option value="dipesan" @selected($jenisTanggal === 'dipesan')>Tanggal booking (dipesan)</option>
+        <x-field name="kode" label="Kode reservasi" :value="$kodeCari" placeholder="ArunaStay-1234567890" maxlength="50" />
+        <x-field name="jenis_tanggal" label="Jenis tanggal" type="select">
+            <option value="dipesan" @selected($jenisTanggal === 'dipesan')>Tanggal booking</option>
             <option value="check_in" @selected($jenisTanggal === 'check_in')>Tanggal check-in</option>
             <option value="check_out" @selected($jenisTanggal === 'check_out')>Tanggal check-out</option>
         </x-field>
@@ -48,9 +48,9 @@
     @if ($hasilCari !== null)
         <div class="table-scroll" style="margin-top:16px">
             @if ($hasilCari->isEmpty())
-                <p class="empty">Tidak ada reservasi yang cocok dengan pencarian ini. Periksa kembali kode atau tanggalnya.</p>
+                <p class="empty">Reservasi tidak ditemukan. Coba cek lagi kode atau tanggalnya.</p>
             @else
-                <p class="muted" style="margin:0 0 10px">{{ $hasilCari->count() }} reservasi ditemukan{{ $hasilCari->count() >= 50 ? ' (menampilkan 50 terbaru, persempit pencarian bila perlu)' : '' }}.</p>
+                <p class="muted" style="margin:0 0 10px">{{ $hasilCari->count() }} reservasi ditemukan{{ $hasilCari->count() >= 50 ? '. Hanya 50 yang terbaru ditampilkan.' : '.' }}</p>
                 <table>
                     <thead>
                         <tr><th>Kode</th><th>Tamu</th><th>Tipe &amp; kamar</th><th>Tanggal booking</th><th>Menginap</th><th>Status</th><th>Tindakan</th></tr>
@@ -72,7 +72,7 @@
                                                 <button class="button button-small">Check-in</button>
                                             </form>
                                         @elseif (in_array($reservasi->status, \App\Models\Reservasi::SEBELUM_CHECK_IN, true) && ! $reservasi->kamarLengkap())
-                                            <a class="button button-small" href="{{ route('reservasi.show', $reservasi) }}">Tetapkan kamar</a>
+                                            <a class="button button-small" href="{{ route('reservasi.show', $reservasi) }}">Pilih kamar</a>
                                         @endif
                                         <a class="text-link" href="{{ route('reservasi.show', $reservasi) }}">Buka</a>
                                     </div>
@@ -89,22 +89,22 @@
 <section class="section panel reception-dashboard-section reception-walkin-section" id="reservasi-offline">
     <div class="spread section-heading">
         <div>
-            <p class="muted">Pemesanan langsung di hotel</p>
-            <h2>Reservasi offline / walk-in</h2>
+            <p class="muted">Tamu datang langsung ke hotel</p>
+            <h2>Reservasi walk-in</h2>
         </div>
-        <a class="text-link" href="{{ route('reservasi.index') }}#walk-in">Lihat semua reservasi</a>
+        <a class="text-link" href="{{ route('reservasi.index') }}#walk-in">Semua reservasi</a>
     </div>
     <form class="stack" method="POST" action="{{ route('resepsionis.reservasi.offline') }}">
         @csrf
         @include('reservasi.walkin-fields')
-        <button class="button">Simpan reservasi walk-in</button>
+        <button class="button">Simpan reservasi</button>
     </form>
 </section>
 
 <section class="section reception-dashboard-section">
     <div class="spread section-heading">
         <h2>Status kamar</h2>
-        <a href="{{ route('operasional.kamar') }}" class="text-link">Kelola kamar</a>
+        <a href="{{ route('operasional.kamar') }}" class="text-link">Ubah status kamar</a>
     </div>
     <div class="metric-grid">
         @foreach ($statusKamar as $status => $jumlah)
@@ -123,7 +123,7 @@
     </div>
     <div class="panel table-scroll reception-dashboard-table">
         @if ($checkInHariIni->isEmpty())
-            <p class="empty">Tidak ada jadwal check-in hari ini.</p>
+            <p class="empty">Belum ada check-in hari ini.</p>
         @else
             <table>
                 <thead>
@@ -160,7 +160,7 @@
     <div class="section-heading"><h2>Check-out hari ini</h2></div>
     <div class="panel table-scroll reception-dashboard-table">
         @if ($checkOutHariIni->isEmpty())
-            <p class="empty">Tidak ada tamu yang harus check-out hari ini.</p>
+            <p class="empty">Belum ada check-out hari ini.</p>
         @else
             <table>
                 <thead>
@@ -191,10 +191,10 @@
 </section>
 
 <section class="section reception-dashboard-section">
-    <div class="section-heading"><h2>Menunggu konfirmasi pembayaran</h2></div>
+    <div class="section-heading"><h2>Bukti bayar perlu dicek</h2></div>
     <div class="panel table-scroll reception-dashboard-table">
         @if ($menungguVerifikasi->isEmpty())
-            <p class="empty">Tidak ada bukti pembayaran yang menunggu dicek.</p>
+            <p class="empty">Tidak ada bukti bayar yang perlu dicek.</p>
         @else
             <table>
                 <thead>
@@ -206,7 +206,7 @@
                             <td>{{ $reservasi->kode_reservasi }}</td>
                             <td>{{ $reservasi->tamu->nama ?? '-' }}</td>
                             <td>{{ $reservasi->tipeKamar->nama_tipe }}</td>
-                            <td><a class="text-link" href="{{ route('reservasi.show', $reservasi) }}">Periksa bukti</a></td>
+                            <td><a class="text-link" href="{{ route('reservasi.show', $reservasi) }}">Cek bukti</a></td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -216,10 +216,10 @@
 </section>
 
 <section class="section reception-dashboard-section">
-    <div class="section-heading"><h2>Reservasi belum mendapat kamar</h2></div>
+    <div class="section-heading"><h2>Belum dapat kamar</h2></div>
     <div class="panel table-scroll reception-dashboard-table">
         @if ($belumAdaKamar->isEmpty())
-            <p class="empty">Semua reservasi yang ditampilkan sudah memiliki kamar.</p>
+            <p class="empty">Semua reservasi sudah punya kamar.</p>
         @else
             <table>
                 <thead>
@@ -231,7 +231,7 @@
                             <td>{{ $reservasi->kode_reservasi }}</td>
                             <td>{{ $reservasi->tamu->nama ?? '-' }}</td>
                             <td>{{ $reservasi->tanggal_check_in->format('d M Y') }}</td>
-                            <td><a class="text-link" href="{{ route('reservasi.show', $reservasi) }}">Tetapkan kamar</a></td>
+                            <td><a class="text-link" href="{{ route('reservasi.show', $reservasi) }}">Pilih kamar</a></td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -241,10 +241,10 @@
 </section>
 
 <section class="section reception-dashboard-section">
-    <div class="section-heading"><h2>Kamar perlu dibersihkan</h2></div>
+    <div class="section-heading"><h2>Kamar belum dibersihkan</h2></div>
     <div class="panel table-scroll reception-dashboard-table">
         @if ($perluDibersihkan->isEmpty())
-            <p class="empty">Tidak ada kamar yang menunggu pembersihan.</p>
+            <p class="empty">Semua kamar sudah bersih.</p>
         @else
             <table>
                 <thead>
@@ -261,7 +261,7 @@
                                 <form method="POST" action="{{ route('operasional.kamar.status', $kamar) }}">
                                     @csrf @method('PATCH')
                                     <input type="hidden" name="status" value="tersedia">
-                                    <button class="button button-small button-outline">Sudah bersih</button>
+                                    <button class="button button-small button-outline">Tandai bersih</button>
                                 </form>
                             </td>
                         </tr>
