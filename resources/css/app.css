@@ -3997,3 +3997,114 @@ body:has(main.main-admin) .site-footer {
     .reception-actions .button { flex: 1 1 auto; }
     .reception-pager .button { min-width: 98px; }
 }
+
+/* =====================================
+   ALUR PEMESANAN: variabel & animasi
+===================================== */
+:root {
+    --ease-out: cubic-bezier(.22, .8, .24, 1);
+    --dur-cepat: .18s;
+    --dur: .3s;
+    --dur-lambat: .6s;
+}
+@keyframes infoMasuk { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.kal-petunjuk { margin: 14px 0 0; text-align: center; font-size: .85rem; color: var(--muted); }
+.kal-grid { transition: opacity var(--dur) ease; }
+.kal-grid.menuju-halaman { opacity: .6; pointer-events: none; }
+
+/* ------------------------------------------------------------------
+   Kalender: pilih check-in → check-out (rentang, hover, animasi)
+   ------------------------------------------------------------------ */
+.kal-hari { overflow: visible; }
+.kal-hari.tersedia, .kal-hari.terbatas, .kal-hari.penuh { cursor: pointer; }
+
+/* Pratinjau rentang saat kursor bergerak setelah check-in dipilih */
+.kal-hari.pratinjau { background: rgba(184, 151, 90, .22); border-color: rgba(184, 151, 90, .55); color: var(--navy); border-radius: 0; }
+.kal-hari.pratinjau-akhir { background: rgba(184, 151, 90, .38); border-color: var(--gold); color: var(--navy); border-style: dashed; }
+
+/* Rentang yang sudah dipilih terisi bertahap dari check-in ke check-out */
+.kal-hari.dalam-rentang {
+    background: var(--gold-soft); border-color: var(--gold); color: var(--navy); border-radius: 0;
+    animation: rentangIsi .4s var(--ease-out) both;
+    animation-delay: calc(var(--r, 1) * 40ms);
+}
+
+/* Check-in dan check-out: penuh warna, dengan label kecil */
+.kal-hari.cek-in, .kal-hari.cek-out {
+    background: var(--navy); border-color: var(--navy); color: #fff; z-index: 2;
+    box-shadow: 0 8px 20px rgba(20, 40, 75, .35); transform: scale(1.04);
+}
+.kal-hari.cek-in small, .kal-hari.cek-out small { color: var(--gold-soft); opacity: 1; }
+.kal-hari.cek-in:hover, .kal-hari.cek-out:hover { transform: scale(1.08); }
+.kal-hari[data-peran]::before {
+    content: attr(data-peran); position: absolute; top: -9px; left: 50%; translate: -50% 0;
+    padding: 1px 7px; border-radius: 99px; background: var(--gold); color: var(--navy-deep);
+    font-size: .56rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+    animation: labelMuncul .3s var(--ease-out) both;
+}
+.kal-hari.cek-in::after, .kal-hari.cek-out::after { background: var(--gold); }
+.kal-hari.hari-ini.cek-in::after, .kal-hari.hari-ini.cek-out::after { background: var(--gold); }
+.kal-hari.pop { animation: selPop .45s var(--ease-out); }
+
+/* Denyut halus pada tanggal yang bisa dipilih saat menunggu check-out */
+.kal-grid:has(.cek-in):not(:has(.cek-out)) .kal-hari.tersedia:not(.cek-in):hover,
+.kal-grid:has(.cek-in):not(:has(.cek-out)) .kal-hari.terbatas:not(.cek-in):hover,
+.kal-grid:has(.cek-in):not(:has(.cek-out)) .kal-hari.penuh:not(.cek-in):hover {
+    background: var(--gold); border-color: var(--gold-deep); color: var(--navy-deep);
+}
+
+/* Legenda untuk penanda baru */
+.kal-legend .legend-pilih { background: var(--navy); border-color: var(--navy); }
+.kal-legend .legend-rentang { background: var(--gold-soft); border-color: var(--gold); }
+
+/* Panel pilihan tanggal */
+.kal-info.is-error { background: #fbeae6; border-color: #e3a79c; }
+.kal-ringkas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.kal-ringkas-item { display: flex; flex-direction: column; padding: 8px 14px; border: 1px dashed var(--gold); border-radius: 6px; background: var(--white); min-width: 120px; transition: border-color var(--dur) ease, background-color var(--dur) ease; }
+.kal-ringkas-item.aktif { border-style: solid; background: #fff; }
+.kal-ringkas-item span { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-deep); font-weight: 600; }
+.kal-ringkas-item strong { font-family: var(--serif); font-size: 1.05rem; font-weight: 500; }
+.kal-panah { color: var(--gold-deep); font-size: 1.2rem; }
+.kal-malam { padding: 4px 12px; border-radius: 99px; background: var(--navy); color: #fff; font-size: .8rem; font-weight: 600; animation: labelMuncul .3s var(--ease-out); }
+.kal-galat { margin: 0; color: #8b2a1d; font-size: .9rem; flex-basis: 100%; }
+.kal-info.mencari .button-gold { opacity: .7; pointer-events: none; }
+.kal-info.mencari .button-gold::after { content: ""; display: inline-block; width: .8em; height: .8em; margin-left: .5em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -.1em; animation: putar .7s linear infinite; }
+
+/* Ringkasan tanggal di halaman cari kamar */
+.ringkas-tanggal { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; margin-bottom: 24px; border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 8px; background: var(--white); animation: infoMasuk .4s var(--ease-out); }
+.ringkas-tanggal p { margin: 4px 0 0; font-size: 1.05rem; }
+
+/* Form reservasi: kartu pilihan sarapan & smoking */
+.opsi-group { border: 0; padding: 0; margin: 22px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.opsi-group legend { padding: 0; margin-bottom: 10px; font-weight: 600; color: var(--navy); width: 100%; float: left; }
+.opsi-group legend + * { clear: left; }
+.opsi-kartu { position: relative; display: block; cursor: pointer; }
+.opsi-kartu input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.opsi-isi { display: flex; flex-direction: column; gap: 3px; padding: 14px 16px 14px 44px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--white); position: relative; transition: border-color var(--dur-cepat) ease, background-color var(--dur-cepat) ease, box-shadow var(--dur-cepat) ease, transform var(--dur-cepat) var(--ease-out); }
+.opsi-isi::before { content: ""; position: absolute; left: 15px; top: 50%; translate: 0 -50%; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #cdbf9d; background: #fff; transition: border-color var(--dur-cepat) ease, box-shadow var(--dur-cepat) ease, background-color var(--dur-cepat) ease; }
+.opsi-isi small { color: var(--muted); font-size: .82rem; }
+.opsi-kartu:hover .opsi-isi { border-color: var(--gold); transform: translateY(-2px); box-shadow: 0 8px 18px rgba(20, 40, 75, .1); }
+.opsi-kartu input:checked + .opsi-isi { border-color: var(--gold-deep); background: var(--cream); box-shadow: 0 0 0 3px rgba(184, 151, 90, .22); }
+.opsi-kartu input:checked + .opsi-isi::before { border-color: var(--gold-deep); background: var(--gold-deep); box-shadow: inset 0 0 0 3px #fff; }
+.opsi-kartu input:focus-visible + .opsi-isi { outline: 3px solid var(--navy); outline-offset: 2px; }
+.checkout-alert { margin-top: 18px; padding: 12px 16px; border: 1px solid #e3a79c; border-left-width: 4px; border-radius: 6px; background: #fbeae6; color: #8b2a1d; font-size: .92rem; animation: infoMasuk .3s var(--ease-out); }
+.checkout-alert[hidden] { display: none; }
+.checkout-inline-note { margin: 14px 0 0; color: var(--muted); font-size: .92rem; }
+.checkout-submit:disabled, .login-prompt .button:disabled { opacity: .5; cursor: not-allowed; }
+[data-out].berubah { animation: angkaGanti .45s var(--ease-out); }
+
+@media (max-width: 560px) {
+    .opsi-group { grid-template-columns: 1fr; }
+    .kal-hari[data-peran]::before { font-size: .5rem; padding: 1px 5px; top: -8px; }
+    .kal-ringkas-item { min-width: 0; flex: 1; }
+}
+
+@keyframes rentangIsi { from { opacity: 0; transform: scaleX(.6); } to { opacity: 1; transform: none; } }
+@keyframes selPop { 0% { transform: scale(1); } 45% { transform: scale(1.18); } 100% { transform: scale(1.04); } }
+@keyframes labelMuncul { from { opacity: 0; transform: translateY(4px) scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes angkaGanti { 0% { opacity: .3; transform: translateY(-4px); color: var(--gold-deep); } 100% { opacity: 1; transform: none; } }
+@keyframes putar { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .kal-hari.dalam-rentang, .kal-hari.pop, .kal-hari[data-peran]::before, [data-out].berubah, .kal-malam { animation: none; }
+}

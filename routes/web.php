@@ -22,6 +22,11 @@ Route::get('/kalender-ketersediaan', [KatalogController::class, 'kalender'])
     ->middleware('throttle:60,1')->name('katalog.kalender');
 Route::get('/ketersediaan', [KatalogController::class, 'tersedia'])->name('katalog.tersedia');
 Route::get('/reservasi/ringkasan', [KatalogController::class, 'ringkasan'])->name('reservasi.ringkasan');
+// Harga, sisa kamar, dan peringatan diperbarui langsung saat form diubah.
+Route::get('/reservasi/hitung', [KatalogController::class, 'hitung'])
+    ->middleware('throttle:120,1')->name('reservasi.hitung');
+// Tamu belum login: simpan pilihan form, lalu arahkan ke login/daftar.
+Route::get('/reservasi/masuk', [KatalogController::class, 'masuk'])->name('reservasi.masuk');
 
 Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
