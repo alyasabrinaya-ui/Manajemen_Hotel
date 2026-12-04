@@ -88,6 +88,10 @@ class KatalogController extends Controller
         return response()->json($ketersediaan->kalender($tipe, $bulan));
     }
 
+    /**
+     * Daftar kamar tersedia untuk rentang tanggal. Preferensi sarapan dan
+     * merokok TIDAK dipilih di sini: keduanya dipilih pada form reservasi.
+     */
     public function tersedia(
         Request $request,
         KetersediaanService $ketersediaan,
@@ -98,16 +102,19 @@ class KatalogController extends Controller
         $hasil = null;
         $malam = 0;
 
-        if ($request->hasAny(array_keys(ReservasiRequest::tanggal()))) {
+        if ($request->hasAny(['tanggal_check_in', 'tanggal_check_out'])) {
             $data = $request->validate([
-                ...ReservasiRequest::tanggal(),
-                ...ReservasiRequest::pilihan(),
+                'tanggal_check_in' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+                'tanggal_check_out' => ['required', 'date_format:Y-m-d', 'after:tanggal_check_in'],
+                'jumlah_tamu' => ['nullable', 'integer', 'min:1', 'max:1000'],
+                'jumlah_kamar' => ['nullable', 'integer', 'min:1', 'max:100'],
                 'tipe_kamar_id' => ['nullable', 'integer', 'exists:tipe_kamars,id'],
             ]);
 
             $masuk = $data['tanggal_check_in'];
             $keluar = $data['tanggal_check_out'];
             $jumlahKamar = (int) ($data['jumlah_kamar'] ?? 1);
+            $jumlahTamu = isset($data['jumlah_tamu']) ? (int) $data['jumlah_tamu'] : null;
 
             $malam = (int) Carbon::parse($masuk)->diffInDays(Carbon::parse($keluar));
 
@@ -118,43 +125,32 @@ class KatalogController extends Controller
                 ]);
             }
 
-            $sarapan = filter_var($data['sarapan'] ?? false, FILTER_VALIDATE_BOOLEAN);
-            $merokok = filter_var($data['merokok'] ?? false, FILTER_VALIDATE_BOOLEAN);
-
             $hasil = $tipeKamars
                 ->when(
                     $data['tipe_kamar_id'] ?? null,
                     fn ($daftar, $id) => $daftar->where('id', (int) $id)
                 )
-                ->filter(fn (TipeKamar $tipe) =>
-                    ($tipe->kapasitas * $jumlahKamar) >= (int) $data['jumlah_tamu']
-                )
+                ->filter(fn (TipeKamar $tipe) => $jumlahTamu === null
+                    || ($tipe->kapasitas * $jumlahKamar) >= $jumlahTamu)
                 ->map(function (TipeKamar $tipe) use (
                     $ketersediaan,
                     $reservasi,
                     $masuk,
                     $keluar,
-                    $merokok,
-                    $sarapan,
                     $malam,
                     $jumlahKamar
                 ) {
+                    // Kamar non-smoking dan smoking dihitung terpisah; tipe
+                    // tampil bila salah satunya masih cukup.
+                    $sisa = max(
+                        $ketersediaan->sisa($tipe, $masuk, $keluar, false, true),
+                        $ketersediaan->sisa($tipe, $masuk, $keluar, true, true)
+                    );
+
                     return [
                         'tipe' => $tipe,
-                        'sisa' => $ketersediaan->sisa(
-                            $tipe,
-                            $masuk,
-                            $keluar,
-                            $merokok,
-                            true
-                        ),
-                        'biaya' => $reservasi->hitungBiaya(
-                            $tipe,
-                            $malam,
-                            $sarapan,
-                            true,
-                            $jumlahKamar
-                        ),
+                        'sisa' => $sisa,
+                        'biaya' => $reservasi->hitungBiaya($tipe, $malam, false, true, $jumlahKamar),
                     ];
                 })
                 ->filter(fn (array $item) => $item['sisa'] >= $jumlahKamar)
@@ -199,6 +195,99 @@ class KatalogController extends Controller
         );
     }
 
+    /**
+     * Isi tanggal bawaan (hari ini dan besok) bila form dibuka langsung dari
+     * halaman detail kamar tanpa memilih tanggal.
+     */
+    private function isiTanggalBawaan(Request $request): void
+    {
+        $masuk = $request->input('tanggal_check_in');
+
+        if (blank($masuk)) {
+            $masuk = today()->toDateString();
+            $request->merge(['tanggal_check_in' => $masuk]);
+        }
+
+        if (blank($request->input('tanggal_check_out'))) {
+            try {
+                $keluar = Carbon::createFromFormat('!Y-m-d', (string) $masuk)->addDay()->toDateString();
+            } catch (\Throwable) {
+                $keluar = null;
+            }
+
+            if ($keluar) {
+                $request->merge(['tanggal_check_out' => $keluar]);
+            }
+        }
+    }
+
+    private function aturanForm(): array
+    {
+        return [
+            'tipe_kamar_id' => ['required', 'integer', 'exists:tipe_kamars,id'],
+            'tanggal_check_in' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'tanggal_check_out' => ['required', 'date_format:Y-m-d', 'after:tanggal_check_in'],
+            'jumlah_tamu' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'jumlah_kamar' => ['nullable', 'integer', 'min:1', 'max:100'],
+            ...ReservasiRequest::pilihan(),
+        ];
+    }
+
+    /**
+     * Hitung malam, sisa kamar (non-smoking dan smoking), biaya, dan pesan
+     * peringatan untuk pilihan tamu saat ini. Dipakai halaman form reservasi
+     * dan endpoint JSON pembaruan harga langsung.
+     */
+    private function hitungForm(
+        TipeKamar $tipe,
+        array $data,
+        KetersediaanService $ketersediaan,
+        ReservasiService $reservasi
+    ): array {
+        $masuk = $data['tanggal_check_in'];
+        $keluar = $data['tanggal_check_out'];
+        $jumlahKamar = (int) ($data['jumlah_kamar'] ?? 1);
+        $jumlahTamu = (int) ($data['jumlah_tamu'] ?? min(2, $tipe->kapasitas * $jumlahKamar));
+        $malam = (int) Carbon::parse($masuk)->diffInDays(Carbon::parse($keluar));
+
+        $sisaNon = $ketersediaan->sisa($tipe, $masuk, $keluar, false, true);
+        $sisaSmoking = $ketersediaan->sisa($tipe, $masuk, $keluar, true, true);
+
+        $sarapan = filter_var($data['sarapan'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        // Tanpa pilihan eksplisit: non-smoking, atau smoking bila non-smoking penuh.
+        $merokok = isset($data['merokok'])
+            ? filter_var($data['merokok'], FILTER_VALIDATE_BOOLEAN)
+            : ($sisaNon < $jumlahKamar && $sisaSmoking >= $jumlahKamar);
+
+        $sisa = $merokok ? $sisaSmoking : $sisaNon;
+        $maksMalam = Pengaturan::angka('maks_malam');
+        $pesan = null;
+
+        if ($malam > $maksMalam) {
+            $pesan = 'Lama menginap maksimal ' . $maksMalam . ' malam.';
+        } elseif ($tipe->kapasitas * $jumlahKamar < $jumlahTamu) {
+            $pesan = 'Kapasitas kamar tidak mencukupi. ' . $jumlahKamar . ' kamar '
+                . $tipe->nama_tipe . ' menampung maksimal '
+                . ($tipe->kapasitas * $jumlahKamar) . ' tamu.';
+        } elseif ($sisa < $jumlahKamar) {
+            $pesan = 'Kamar ' . ($merokok ? 'smoking' : 'non-smoking')
+                . ' tidak mencukupi untuk tanggal ini. Sisa: ' . $sisa . ' kamar.';
+        }
+
+        return [
+            'malam' => $malam,
+            'jumlah_kamar' => $jumlahKamar,
+            'jumlah_tamu' => $jumlahTamu,
+            'sarapan' => $sarapan,
+            'merokok' => $merokok,
+            'sisa_non' => $sisaNon,
+            'sisa_smoking' => $sisaSmoking,
+            'biaya' => $reservasi->hitungBiaya($tipe, $malam, $sarapan, true, $jumlahKamar),
+            'pesan' => $pesan,
+        ];
+    }
+
     public function ringkasan(
         Request $request,
         KetersediaanService $ketersediaan,
@@ -213,74 +302,63 @@ class KatalogController extends Controller
             'Akun admin tidak membuat reservasi. Reservasi ditangani tamu dan resepsionis.'
         );
 
-        $data = $request->validate([
-            ...ReservasiRequest::tanggal(),
-            ...ReservasiRequest::pilihan(),
-            'tipe_kamar_id' => ['required', 'integer', 'exists:tipe_kamars,id'],
-        ]);
+        $this->isiTanggalBawaan($request);
+        $data = $request->validate($this->aturanForm());
 
-        // Pengunjung boleh melihat ringkasan dan total harga lebih dulu.
-        // Setelah masuk/daftar, ia kembali ke halaman ini untuk mengisi data tamu.
+        // Pengunjung boleh melihat form dan total harga lebih dulu. Setelah
+        // masuk/daftar, ia kembali ke halaman ini untuk mengisi data tamu.
         if (! $request->user()) {
             $request->session()->put('url.intended', $request->fullUrl());
         }
 
         $tipe = TipeKamar::findOrFail($data['tipe_kamar_id']);
+        $hitung = $this->hitungForm($tipe, $data, $ketersediaan, $reservasi);
 
-        $jumlahKamar = (int) ($data['jumlah_kamar'] ?? 1);
-        $jumlahTamu = (int) $data['jumlah_tamu'];
+        return view('reservasi.ringkasan', [
+            'data' => $data,
+            'tipe' => $tipe,
+            'jumlahKamar' => $hitung['jumlah_kamar'],
+            'jumlahTamu' => $hitung['jumlah_tamu'],
+            'malam' => $hitung['malam'],
+            'sarapan' => $hitung['sarapan'],
+            'merokok' => $hitung['merokok'],
+            'biaya' => $hitung['biaya'],
+            'sisaNon' => $hitung['sisa_non'],
+            'sisaSmoking' => $hitung['sisa_smoking'],
+            'pesan' => $hitung['pesan'],
+            'hargaSarapan' => Pengaturan::angka('sarapan_per_malam'),
+            'maksMalam' => Pengaturan::angka('maks_malam'),
+        ]);
+    }
 
-        if ($tipe->kapasitas * $jumlahKamar < $jumlahTamu) {
-            throw ValidationException::withMessages([
-                'jumlah_tamu' => 'Kapasitas kamar tidak mencukupi jumlah tamu.',
-            ]);
-        }
+    /**
+     * JSON: hitung ulang malam, sisa kamar, dan biaya saat tamu mengubah
+     * tanggal, jumlah, sarapan, atau preferensi merokok pada form reservasi.
+     */
+    public function hitung(
+        Request $request,
+        KetersediaanService $ketersediaan,
+        ReservasiService $reservasi
+    ) {
+        $data = $request->validate($this->aturanForm());
+        $tipe = TipeKamar::findOrFail($data['tipe_kamar_id']);
 
-        $masuk = $data['tanggal_check_in'];
-        $keluar = $data['tanggal_check_out'];
-        $malam = (int) Carbon::parse($masuk)->diffInDays(Carbon::parse($keluar));
+        return response()->json($this->hitungForm($tipe, $data, $ketersediaan, $reservasi));
+    }
 
-        if ($malam > Pengaturan::angka('maks_malam')) {
-            throw ValidationException::withMessages([
-                'tanggal_check_out' => 'Lama menginap maksimal '
-                    . Pengaturan::angka('maks_malam') . ' malam.',
-            ]);
-        }
+    /**
+     * Tamu belum masuk: simpan pilihan form ini sebagai tujuan setelah login
+     * (atau daftar), supaya sarapan/merokok/tanggal yang dipilih tidak hilang.
+     */
+    public function masuk(Request $request)
+    {
+        $this->isiTanggalBawaan($request);
+        $data = $request->validate($this->aturanForm());
 
-        $sarapan = filter_var($data['sarapan'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        $merokok = filter_var($data['merokok'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $request->session()->put('url.intended', route('reservasi.ringkasan', $data));
 
-        $sisa = $ketersediaan->sisa(
-            $tipe,
-            $masuk,
-            $keluar,
-            $merokok,
-            true
+        return redirect()->route(
+            $request->input('tujuan') === 'daftar' ? 'register' : 'login'
         );
-
-        if ($sisa < $jumlahKamar) {
-            throw ValidationException::withMessages([
-                'jumlah_kamar' => 'Kamar tidak mencukupi. Sisa kamar tersedia: ' . $sisa . '.',
-            ]);
-        }
-
-        $biaya = $reservasi->hitungBiaya(
-            $tipe,
-            $malam,
-            $sarapan,
-            true,
-            $jumlahKamar
-        );
-
-        return view('reservasi.ringkasan', compact(
-            'data',
-            'tipe',
-            'jumlahKamar',
-            'jumlahTamu',
-            'malam',
-            'sarapan',
-            'merokok',
-            'biaya'
-        ));
     }
 }

@@ -39,7 +39,7 @@ class ReservasiRequest extends FormRequest
                 'min:1',
                 'max:1000',
             ],
-           'jumlah_kamar' => [
+          'jumlah_kamar' => ['nullable', 'integer', 'min:1', 'max:100',
             'required',
             'integer',
             'min:1',

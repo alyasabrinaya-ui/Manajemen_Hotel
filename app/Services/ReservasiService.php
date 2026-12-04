@@ -183,8 +183,7 @@ class ReservasiService
                 }
 
                 $reservasi->fill([
-                    'kode_reservasi' => 'HTL-'
-                        . Str::upper((string) Str::ulid()),
+                    'kode_reservasi' => $this->buatKodeReservasi(),
                     'sumber_pemesanan' => $user->can('kelola reservasi')
                         ? 'offline'
                         : 'online',
@@ -670,5 +669,16 @@ class ReservasiService
     private function ya(mixed $nilai): bool
     {
         return filter_var($nilai, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /** Kode unik: ArunaStay- diikuti 10 digit acak. */
+    private function buatKodeReservasi(): string
+    {
+        do {
+            $kode = 'ArunaStay-'
+                . str_pad((string) random_int(0, 9999999999), 10, '0', STR_PAD_LEFT);
+        } while (Reservasi::where('kode_reservasi', $kode)->exists());
+
+        return $kode;
     }
 }

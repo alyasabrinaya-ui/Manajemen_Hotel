@@ -40,9 +40,43 @@ class DashboardController extends Controller
         return view('dashboard.tamu', compact('user', 'aktif', 'berikutnya', 'terakhir', 'rekomendasi'));
     }
 
-    public function resepsionis()
+    public function resepsionis(Request $request)
     {
         $hari = today()->toDateString();
+
+        // Pencarian reservasi: dengan kode (boleh lengkap "ArunaStay-1234567890"
+        // atau 10 digitnya saja), dengan tanggal, atau keduanya sekaligus.
+        // Tanggal bisa berdasarkan kapan reservasi dibuat (tanggal booking),
+        // tanggal check-in, atau tanggal check-out.
+        $kolomTanggal = [
+            'dipesan' => 'created_at',
+            'check_in' => 'tanggal_check_in',
+            'check_out' => 'tanggal_check_out',
+        ];
+
+        $dataCari = $request->validate([
+            'kode' => ['nullable', 'string', 'max:50'],
+            'tanggal' => ['nullable', 'date_format:Y-m-d'],
+            'jenis_tanggal' => ['nullable', 'in:'.implode(',', array_keys($kolomTanggal))],
+        ]);
+
+        $kodeCari = trim((string) ($dataCari['kode'] ?? ''));
+        $tanggalCari = $dataCari['tanggal'] ?? null;
+        $jenisTanggal = $dataCari['jenis_tanggal'] ?? 'dipesan';
+        $hasilCari = null;
+
+        if ($kodeCari !== '' || $tanggalCari) {
+            $like = '%'.addcslashes($kodeCari, '%_\\');
+
+            $hasilCari = Reservasi::with(['tamu', 'tipeKamar', 'kamars', 'kamar'])
+                ->when($kodeCari !== '', fn ($q) => $q->where(fn ($k) => $k
+                    ->where('kode_reservasi', $kodeCari)
+                    ->orWhere('kode_reservasi', 'like', $like)))
+                ->when($tanggalCari, fn ($q) => $q->whereDate($kolomTanggal[$jenisTanggal], $tanggalCari))
+                ->orderByDesc('id')
+                ->limit(50)
+                ->get();
+        }
 
         $perStatus = Kamar::selectRaw('status, COUNT(*) AS jumlah')->groupBy('status')->pluck('jumlah', 'status');
         $statusKamar = collect(Kamar::STATUS)->mapWithKeys(fn ($s) => [$s => (int) ($perStatus[$s] ?? 0)]);
@@ -81,7 +115,8 @@ class DashboardController extends Controller
 
         return view('dashboard.resepsionis', compact(
             'statusKamar', 'totalKamar', 'okupansi', 'checkInHariIni', 'checkOutHariIni',
-            'menungguVerifikasi', 'belumAdaKamar', 'perluDibersihkan', 'tipeKamars'
+            'menungguVerifikasi', 'belumAdaKamar', 'perluDibersihkan', 'tipeKamars',
+            'kodeCari', 'tanggalCari', 'jenisTanggal', 'hasilCari'
         ));
     }
 

@@ -9,7 +9,7 @@
     $jamOut = \App\Models\Pengaturan::ambil('jam_check_out');
     $sarapan = \App\Models\Pengaturan::angka('sarapan_per_malam');
     $maksMalam = \App\Models\Pengaturan::angka('maks_malam');
-    $urlCari = route('katalog.tersedia', ['tipe_kamar_id' => $tipeKamar->id]);
+    $urlCari = route('reservasi.ringkasan', ['tipe_kamar_id' => $tipeKamar->id]);
 @endphp
 
 <a class="back-link" href="{{ route('home') }}#katalog">← Kembali ke daftar kamar</a>

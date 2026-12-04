@@ -575,6 +575,9 @@ document.querySelectorAll('[data-galeri]').forEach((galeri) => {
     tampil(0);
 });
 
+// Hormati pengguna yang mematikan animasi di perangkatnya.
+const kurangiGerak = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 // Kalender ketersediaan
 const labelKalender = {
     tersedia: 'Tersedia',
@@ -583,10 +586,16 @@ const labelKalender = {
     tidak_dapat_dipesan: 'Tidak dapat dipesan',
 };
 
+const isoLokal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dariIso = (t) => new Date(`${t}T00:00:00`);
+const tambahHari = (t, n) => { const d = dariIso(t); d.setDate(d.getDate() + n); return isoLokal(d); };
+const selisihHari = (a, b) => Math.round((dariIso(b) - dariIso(a)) / 86400000);
+
 document.querySelectorAll('[data-kalender]').forEach((root) => {
     const endpoint = root.dataset.endpoint;
     const urlCari = root.dataset.cari;
     const bolehPesan = root.dataset.bolehPesan === '1';
+    const maksMalam = parseInt(root.dataset.maksMalam || '30', 10);
     const grid = root.querySelector('[data-kal-grid]');
     const judul = root.querySelector('[data-kal-bulan]');
     const info = root.querySelector('[data-kal-info]');
@@ -596,6 +605,7 @@ document.querySelectorAll('[data-kalender]').forEach((root) => {
     const hariNama = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
     const formatBulan = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' });
     const formatTanggal = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const formatSingkat = new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
 
     const sekarang = new Date();
     let tahun = sekarang.getFullYear();
@@ -603,13 +613,23 @@ document.querySelectorAll('[data-kalender]').forEach((root) => {
     const batasAwal = { tahun, bulan };
     const batasAkhir = new Date(tahun, bulan + 12, 1);
     let permintaan = 0;
+    let berpindah = false;
+
+    // Pilihan rentang: klik pertama = check-in, klik kedua = check-out.
+    let masuk = null;
+    let keluar = null;
+    const cache = new Map(); // "tipe|YYYY-MM" -> daftar hari
 
     const kunciBulan = () => `${tahun}-${String(bulan + 1).padStart(2, '0')}`;
+    const kunciCache = (bln) => `${pilihTipe?.value || ''}|${bln}`;
 
     async function muat() {
         const saya = ++permintaan;
         grid.classList.add('kal-loading');
         judul.textContent = formatBulan.format(new Date(tahun, bulan, 1));
+        judul.classList.remove('ganti');
+        void judul.offsetWidth; // mulai ulang animasi judul bulan
+        judul.classList.add('ganti');
         prev.disabled = tahun === batasAwal.tahun && bulan === batasAwal.bulan;
         next.disabled = new Date(tahun, bulan + 1, 1) > batasAkhir;
 
@@ -621,6 +641,7 @@ document.querySelectorAll('[data-kalender]').forEach((root) => {
             if (!respons.ok) throw new Error('gagal');
             const data = await respons.json();
             if (saya !== permintaan) return;
+            cache.set(kunciCache(kunciBulan()), data.hari);
             gambar(data.hari);
         } catch (e) {
             grid.replaceChildren();
@@ -631,6 +652,9 @@ document.querySelectorAll('[data-kalender]').forEach((root) => {
         }
     }
 
+    const statusTanggal = (t) => cache.get(kunciCache(t.slice(0, 7)))?.find((h) => h.tanggal === t)?.status ?? null;
+    const bisaDipesan = (status) => status === 'tersedia' || status === 'terbatas';
+
     function gambar(hari) {
         grid.replaceChildren();
         hariNama.forEach((n) => grid.append(element('div', n, 'kal-hdr')));
@@ -639,32 +663,197 @@ document.querySelectorAll('[data-kalender]').forEach((root) => {
         const geser = (new Date(tahun, bulan, 1).getDay() + 6) % 7;
         for (let i = 0; i < geser; i++) grid.append(element('div', '', 'kal-hari kosong'));
 
-        const lokalHariIni = `${sekarang.getFullYear()}-${String(sekarang.getMonth() + 1).padStart(2, '0')}-${String(sekarang.getDate()).padStart(2, '0')}`;
+        const lokalHariIni = isoLokal(sekarang);
 
-        hari.forEach((h) => {
+        hari.forEach((h, n) => {
             const tgl = parseInt(h.tanggal.slice(8), 10);
+            const dapat = bisaDipesan(h.status);
             const sel = element('button', '', `kal-hari ${h.status}${h.tanggal === lokalHariIni ? ' hari-ini' : ''}`);
             sel.type = 'button';
+            sel.dataset.tgl = h.tanggal;
+            sel.style.setProperty('--i', String(Math.min(n, 31))); // jeda animasi bertahap
             sel.append(String(tgl));
-            if (h.status === 'tersedia' || h.status === 'terbatas') {
+            if (dapat) {
                 sel.append(element('small', `${h.sisa} kamar`));
             } else if (h.status === 'penuh') {
                 sel.append(element('small', 'Penuh'));
             }
-            sel.setAttribute('aria-label', `${h.tanggal}: ${labelKalender[h.status]}`);
-            sel.addEventListener('click', () => {
-                grid.querySelectorAll('.dipilih').forEach((n) => n.classList.remove('dipilih'));
-                sel.classList.add('dipilih');
-                tampilInfo(h);
-            });
+            const petunjuk = bolehPesan
+                ? (!masuk || keluar ? ' (klik untuk memilih check-in)' : ' (klik untuk memilih check-out)')
+                : '';
+            sel.setAttribute('aria-label', `${h.tanggal}: ${labelKalender[h.status]}${dapat || masuk ? petunjuk : ''}`);
+            sel.addEventListener('click', () => pilih(h, sel));
+            sel.addEventListener('mouseenter', () => { if (masuk && !keluar) tandai(h.tanggal); });
+            sel.addEventListener('focus', () => { if (masuk && !keluar) tandai(h.tanggal); });
             grid.append(sel);
+        });
+
+        tandai();
+    }
+
+    // Beri penanda check-in, check-out, rentang, dan pratinjau saat kursor bergerak.
+    function tandai(hover = null) {
+        const ujung = keluar ?? (masuk && hover && hover > masuk ? hover : null);
+        grid.querySelectorAll('.kal-hari[data-tgl]').forEach((sel) => {
+            const t = sel.dataset.tgl;
+            const adaMasuk = t === masuk;
+            const adaKeluar = t === keluar;
+            const dalam = Boolean(masuk && ujung && t > masuk && t < ujung);
+
+            sel.classList.toggle('cek-in', adaMasuk);
+            sel.classList.toggle('cek-out', adaKeluar);
+            sel.classList.toggle('dalam-rentang', dalam && Boolean(keluar));
+            sel.classList.toggle('pratinjau', dalam && !keluar);
+            sel.classList.toggle('pratinjau-akhir', !keluar && ujung === t && t !== masuk);
+
+            if (adaMasuk) sel.dataset.peran = 'Check-in';
+            else if (adaKeluar) sel.dataset.peran = 'Check-out';
+            else delete sel.dataset.peran;
+
+            if (dalam && masuk) sel.style.setProperty('--r', String(Math.min(selisihHari(masuk, t), 30)));
         });
     }
 
-    function tampilInfo(h) {
+    function pop(t) {
+        if (kurangiGerak) return;
+        const sel = grid.querySelector(`[data-tgl="${t}"]`);
+        if (!sel) return;
+        sel.classList.remove('pop');
+        void sel.offsetWidth;
+        sel.classList.add('pop');
+    }
+
+    function periksaRentang(dari, sampai) {
+        const malam = selisihHari(dari, sampai);
+        if (malam > maksMalam) return `Lama menginap maksimal ${maksMalam} malam.`;
+
+        for (let i = 0; i < malam; i++) {
+            const t = tambahHari(dari, i);
+            const status = statusTanggal(t);
+            if (status === 'penuh' || status === 'tidak_dapat_dipesan') {
+                return `${formatSingkat.format(dariIso(t))} sudah penuh atau tidak dapat dipesan. Pilih tanggal check-out lebih awal atau rentang lain.`;
+            }
+        }
+
+        return null;
+    }
+
+    function pilih(h, sel) {
+        // Tanpa hak memesan (admin): hanya lihat info ketersediaan.
+        if (!bolehPesan) {
+            grid.querySelectorAll('.dipilih').forEach((n) => n.classList.remove('dipilih'));
+            sel.classList.add('dipilih');
+            tampilInfo(h);
+            return;
+        }
+
+        const dapat = bisaDipesan(h.status);
+
+        // Klik pertama (atau mengulang): tanggal ini menjadi check-in.
+        const mulaiBaru = !masuk || keluar || h.tanggal <= masuk;
+        if (mulaiBaru) {
+            if (!dapat) { tampilInfo(h); return; }
+            masuk = h.tanggal;
+            keluar = null;
+            tandai();
+            pop(masuk);
+            tampilPilihan();
+            return;
+        }
+
+        // Klik kedua: tanggal ini menjadi check-out.
+        const galat = periksaRentang(masuk, h.tanggal);
+        if (galat) { tampilPilihan(galat); return; }
+
+        keluar = h.tanggal;
+        tandai();
+        pop(keluar);
+        tampilPilihan();
+        lanjut();
+    }
+
+    function tampilPilihan(galat = null) {
+        if (!info) return;
+        if (!masuk) { info.hidden = true; return; }
+
         info.replaceChildren();
         info.hidden = false;
-        const tanggal = new Date(`${h.tanggal}T00:00:00`);
+        info.classList.toggle('is-error', Boolean(galat));
+
+        const kiri = element('div', '', 'kal-ringkas');
+        const bagian = (label, nilai, aktif) => {
+            const kotak = element('div', '', `kal-ringkas-item${aktif ? ' aktif' : ''}`);
+            kotak.append(element('span', label), element('strong', nilai));
+            return kotak;
+        };
+        kiri.append(
+            bagian('Check-in', formatSingkat.format(dariIso(masuk)), true),
+            element('span', '→', 'kal-panah'),
+            bagian('Check-out', keluar ? formatSingkat.format(dariIso(keluar)) : 'Pilih tanggal', Boolean(keluar))
+        );
+        if (keluar) kiri.append(element('span', `${selisihHari(masuk, keluar)} malam`, 'kal-malam'));
+        info.append(kiri);
+
+        const kanan = element('div', '', 'inline-group');
+        if (galat) {
+            info.append(element('p', galat, 'kal-galat'));
+        } else if (!keluar) {
+            info.append(element('p', 'Sekarang klik tanggal check-out.', 'muted'));
+        }
+        if (keluar) {
+            const cari = element('button', 'Lihat kamar tersedia →', 'button button-gold button-small');
+            cari.type = 'button';
+            cari.addEventListener('click', () => lanjut(true));
+            kanan.append(cari);
+        }
+        const ulang = element('button', 'Ulangi', 'button button-outline button-small');
+        ulang.type = 'button';
+        ulang.addEventListener('click', () => { masuk = null; keluar = null; tandai(); tampilPilihan(); });
+        kanan.append(ulang);
+        info.append(kanan);
+    }
+
+    /**
+     * Arahkan langsung ke daftar kamar yang tersedia untuk rentang yang dipilih.
+     * Jumlah tamu/kamar dibawa dari form pencarian di halaman ini bila ada.
+     * Sarapan dan preferensi smoking dipilih nanti pada form reservasi.
+     */
+    function lanjut(segera = false) {
+        if (berpindah || !masuk || !keluar) return;
+        berpindah = true;
+
+        const pathCari = new URL(urlCari, window.location.origin).pathname;
+        const formCari = [...document.forms].find((f) => new URL(f.action, window.location.origin).pathname === pathCari);
+
+        const q = new URLSearchParams({ tanggal_check_in: masuk, tanggal_check_out: keluar });
+        const jumlahTamu = formCari?.elements.jumlah_tamu?.value;
+        const jumlahKamar = formCari?.elements.jumlah_kamar?.value;
+        if (jumlahTamu) q.set('jumlah_tamu', jumlahTamu);
+        if (jumlahKamar) q.set('jumlah_kamar', jumlahKamar);
+        if (pilihTipe?.value) q.set('tipe_kamar_id', pilihTipe.value);
+
+        grid.classList.add('menuju-halaman');
+        info?.classList.add('mencari');
+
+        const pergi = () => { window.location.href = `${urlCari}?${q}#hasil`; };
+        if (kurangiGerak || segera) pergi(); else setTimeout(pergi, 850);
+    }
+
+    // Tombol "kembali" peramban bisa memulihkan halaman dari cache: bersihkan status.
+    window.addEventListener('pageshow', () => {
+        berpindah = false;
+        grid.classList.remove('menuju-halaman');
+        info?.classList.remove('mencari');
+    });
+
+    grid.addEventListener('mouseleave', () => tandai());
+
+    function tampilInfo(h) {
+        if (!info) return;
+        info.replaceChildren();
+        info.hidden = false;
+        info.classList.remove('is-error');
+        const tanggal = dariIso(h.tanggal);
         const kiri = element('div');
         kiri.append(element('strong', formatTanggal.format(tanggal)));
 
@@ -672,28 +861,105 @@ document.querySelectorAll('[data-kalender]').forEach((root) => {
         if (h.status === 'tidak_dapat_dipesan') {
             teks = h.total > 0 ? 'Tanggal ini tidak dapat dipesan (sudah lewat atau di luar jangka waktu pemesanan).' : 'Belum ada kamar yang dapat dipesan.';
         } else if (h.status === 'penuh') {
-            teks = `Semua ${h.total} kamar terisi pada malam ini.`;
+            teks = `Semua ${h.total} kamar terisi pada malam ini. Coba tanggal lain atau tipe kamar lain.`;
         } else {
             teks = `${h.sisa} dari ${h.total} kamar tersedia untuk menginap malam ini (${labelKalender[h.status].toLowerCase()}).`;
         }
         kiri.append(element('p', teks, 'muted'));
         info.append(kiri);
+    }
 
-        if (bolehPesan && (h.status === 'tersedia' || h.status === 'terbatas')) {
-            const keluar = new Date(tanggal);
-            keluar.setDate(keluar.getDate() + 1);
-            const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-            const q = new URLSearchParams({ tanggal_check_in: h.tanggal, tanggal_check_out: iso(keluar), jumlah_tamu: '1', jumlah_kamar: '1' });
-            if (pilihTipe?.value) q.set('tipe_kamar_id', pilihTipe.value);
-            const tautan = element('a', 'Pesan mulai tanggal ini', 'button button-gold');
-            tautan.href = `${urlCari}?${q}`;
-            info.append(tautan);
+    const pindahBulan = () => { if (masuk) tampilPilihan(); else if (info) info.hidden = true; muat(); };
+    prev.addEventListener('click', () => { bulan--; if (bulan < 0) { bulan = 11; tahun--; } pindahBulan(); });
+    next.addEventListener('click', () => { bulan++; if (bulan > 11) { bulan = 0; tahun++; } pindahBulan(); });
+    pilihTipe?.addEventListener('change', () => { masuk = null; keluar = null; cache.clear(); if (info) info.hidden = true; muat(); });
+
+    muat();
+});
+
+// Form reservasi: harga, sisa kamar, dan peringatan ikut berubah saat pilihan diubah.
+document.querySelectorAll('[data-ringkasan]').forEach((form) => {
+    const halaman = form.closest('.checkout-page') ?? document;
+    const pesan = halaman.querySelector('[data-pesan]');
+    const kirim = form.querySelectorAll('[data-submit]');
+    const masukInput = form.elements.tanggal_check_in;
+    const keluarInput = form.elements.tanggal_check_out;
+    let versi = 0;
+    let tunda;
+
+    const isi = (kunci, nilai) => {
+        halaman.querySelectorAll(`[data-out="${kunci}"]`).forEach((node) => {
+            if (node.textContent === nilai) return;
+            node.textContent = nilai;
+            node.classList.remove('berubah');
+            void node.offsetWidth;
+            node.classList.add('berubah');
+        });
+    };
+
+    const tampilPesan = (teks) => {
+        if (pesan) {
+            pesan.hidden = !teks;
+            pesan.textContent = teks || '';
+        }
+        kirim.forEach((tombol) => { tombol.disabled = Boolean(teks); });
+    };
+
+    function rapikanTanggal() {
+        const awal = masukInput.value;
+        if (!awal) return;
+        const minimum = tambahHari(awal, 1);
+        keluarInput.min = minimum;
+        if (!keluarInput.value || keluarInput.value < minimum) keluarInput.value = minimum;
+    }
+
+    async function hitung() {
+        const saya = ++versi;
+        rapikanTanggal();
+
+        const q = new URLSearchParams({
+            tipe_kamar_id: form.elements.tipe_kamar_id.value,
+            tanggal_check_in: masukInput.value,
+            tanggal_check_out: keluarInput.value,
+            jumlah_tamu: form.elements.jumlah_tamu.value || '1',
+            jumlah_kamar: form.elements.jumlah_kamar.value || '1',
+            sarapan: form.elements.sarapan.value,
+            merokok: form.elements.merokok.value,
+        });
+
+        try {
+            const respons = await fetch(`${form.dataset.endpoint}?${q}`, { headers: { Accept: 'application/json' } });
+            const hasil = await respons.json().catch(() => ({}));
+            if (saya !== versi) return;
+
+            if (!respons.ok) {
+                tampilPesan(Object.values(hasil.errors ?? {}).flat().join(' ') || 'Periksa kembali tanggal dan jumlah pemesanan.');
+                return;
+            }
+
+            isi('malam', `${hasil.malam} malam`);
+            isi('kamar', `${hasil.jumlah_kamar} kamar`);
+            isi('kamar-angka', String(hasil.jumlah_kamar));
+            isi('label-sarapan', hasil.sarapan ? 'Termasuk' : 'Tidak');
+            isi('label-merokok', hasil.merokok ? 'Smoking' : 'Non-smoking');
+            isi('biaya-kamar', rupiah.format(Number(hasil.biaya.kamar)));
+            isi('biaya-sarapan', rupiah.format(Number(hasil.biaya.sarapan)));
+            isi('total', rupiah.format(Number(hasil.biaya.total)));
+
+            const sisa = { 0: hasil.sisa_non, 1: hasil.sisa_smoking };
+            form.querySelectorAll('[data-sisa]').forEach((node) => {
+                node.textContent = `${sisa[node.dataset.sisa]} kamar tersisa`;
+            });
+
+            tampilPesan(hasil.pesan);
+        } catch (e) {
+            if (saya === versi) tampilPesan('Gagal menghitung harga. Periksa koneksi Anda lalu coba lagi.');
         }
     }
 
-    prev.addEventListener('click', () => { bulan--; if (bulan < 0) { bulan = 11; tahun--; } info.hidden = true; muat(); });
-    next.addEventListener('click', () => { bulan++; if (bulan > 11) { bulan = 0; tahun++; } info.hidden = true; muat(); });
-    pilihTipe?.addEventListener('change', () => { info.hidden = true; muat(); });
+    const jadwalkan = () => { clearTimeout(tunda); tunda = setTimeout(hitung, 250); };
 
-    muat();
+    form.addEventListener('change', jadwalkan);
+    form.querySelectorAll('input[type="number"]').forEach((input) => input.addEventListener('input', jadwalkan));
+    rapikanTanggal();
 });

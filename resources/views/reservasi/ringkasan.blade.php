@@ -34,32 +34,17 @@
         {{-- FORM PEMESANAN --}}
         <div class="checkout-main">
 
-            <form action="{{ route('reservasi.konfirmasi') }}"
-                  method="POST">
+            <form action="{{ auth()->check() ? route('reservasi.konfirmasi') : route('reservasi.masuk') }}"
+                  method="{{ auth()->check() ? 'POST' : 'GET' }}"
+                  data-ringkasan
+                  data-endpoint="{{ route('reservasi.hitung') }}"
+                  data-harga-sarapan="{{ $hargaSarapan }}">
 
-                @csrf
+                @auth
+                    @csrf
+                @endauth
 
-                <input type="hidden" name="tipe_kamar_id"
-                       value="{{ $tipe->id }}">
-
-                <input type="hidden" name="tanggal_check_in"
-                       value="{{ $data['tanggal_check_in'] }}">
-
-                <input type="hidden" name="tanggal_check_out"
-                       value="{{ $data['tanggal_check_out'] }}">
-
-                <input type="hidden" name="jumlah_kamar"
-                       value="{{ $jumlahKamar }}">
-
-                <input type="hidden" name="jumlah_tamu"
-                       value="{{ $jumlahTamu }}">
-
-                <input type="hidden" name="sarapan"
-                       value="{{ $sarapan ? 1 : 0 }}">
-
-                <input type="hidden" name="merokok"
-                       value="{{ $merokok ? 1 : 0 }}">
-
+                <input type="hidden" name="tipe_kamar_id" value="{{ $tipe->id }}">
 
                 {{-- INFORMASI MENGINAP --}}
                 <section class="checkout-card">
@@ -68,44 +53,51 @@
                         <span class="checkout-icon">01</span>
                         <div>
                             <h2>Informasi Menginap</h2>
-                            <p>Detail tanggal pemesanan kamar.</p>
+                            <p>Atur tanggal dan jumlah. Harga ikut diperbarui otomatis.</p>
                         </div>
                     </div>
 
-                    <div class="checkout-info-grid">
+                    <div class="checkout-form-grid">
+                        <label>
+                            Check-in
+                            <input type="date" name="tanggal_check_in" value="{{ $data['tanggal_check_in'] }}" min="{{ today()->toDateString() }}" required>
+                            @error('tanggal_check_in')<small class="field-error">{{ $message }}</small>@enderror
+                        </label>
 
-                        <div>
-                            <span>Check-in</span>
-                            <strong>{{ $checkIn->format('d F Y') }}</strong>
-                        </div>
+                        <label>
+                            Check-out
+                            <input type="date" name="tanggal_check_out" value="{{ $data['tanggal_check_out'] }}" min="{{ $checkIn->copy()->addDay()->toDateString() }}" required>
+                            @error('tanggal_check_out')<small class="field-error">{{ $message }}</small>@enderror
+                        </label>
 
-                        <div>
-                            <span>Check-out</span>
-                            <strong>{{ $checkOut->format('d F Y') }}</strong>
-                        </div>
+                        <label>
+                            Jumlah Tamu
+                            <input type="number" name="jumlah_tamu" value="{{ $jumlahTamu }}" min="1" max="1000" required>
+                            @error('jumlah_tamu')<small class="field-error">{{ $message }}</small>@enderror
+                        </label>
 
-                        <div>
-                            <span>Lama Menginap</span>
-                            <strong>{{ $malam }} malam</strong>
-                        </div>
-
-                        <div>
-                            <span>Jumlah Tamu</span>
-                            <strong>{{ $jumlahTamu }} orang</strong>
-                        </div>
-
+                        <label>
+                            Jumlah Kamar
+                            <input type="number" name="jumlah_kamar" value="{{ $jumlahKamar }}" min="1" max="100" required>
+                            @error('jumlah_kamar')<small class="field-error">{{ $message }}</small>@enderror
+                        </label>
                     </div>
+
+                    <p class="checkout-inline-note">
+                        Lama menginap: <strong data-out="malam">{{ $malam }} malam</strong>
+                        (maksimal {{ $maksMalam }} malam).
+                    </p>
 
                 </section>
 
-                {{-- INFORMASI KAMAR --}}
+                {{-- INFORMASI KAMAR & PILIHAN TAMBAHAN --}}
                 <section class="checkout-card">
 
                     <div class="checkout-section-title">
                         <span class="checkout-icon">02</span>
                         <div>
-                            <h2>Informasi Kamar</h2>
-                            <p>Detail kamar yang Anda pesan.</p>
+                            <h2>Kamar &amp; Pilihan Tambahan</h2>
+                            <p>Pilih sarapan dan preferensi kamar untuk reservasi ini.</p>
                         </div>
                     </div>
 
@@ -114,34 +106,41 @@
                         <div>
                             <span>Tipe Kamar</span>
                             <h3>{{ $tipe->nama_tipe }}</h3>
-                            <p>Kapasitas {{ $tipe->kapasitas }} orang per kamar</p>
+                            <p>Kapasitas {{ $tipe->kapasitas }} orang per kamar · Pemandangan: {{ $tipe->pemandangan ?: 'Standar' }}</p>
                         </div>
 
                         <div class="checkout-room-count">
-                            <strong>{{ $jumlahKamar }}</strong>
+                            <strong data-out="kamar-angka">{{ $jumlahKamar }}</strong>
                             <span>Kamar</span>
                         </div>
 
                     </div>
 
-                    <div class="checkout-info-grid">
+                    <fieldset class="opsi-group">
+                        <legend>Sarapan</legend>
+                        <label class="opsi-kartu">
+                            <input type="radio" name="sarapan" value="0" @checked(! $sarapan)>
+                            <span class="opsi-isi"><strong>Tanpa sarapan</strong><small>Tidak ada biaya tambahan</small></span>
+                        </label>
+                        <label class="opsi-kartu">
+                            <input type="radio" name="sarapan" value="1" @checked($sarapan)>
+                            <span class="opsi-isi"><strong>Dengan sarapan</strong><small>+ {{ $rupiah($hargaSarapan) }} / kamar / malam</small></span>
+                        </label>
+                    </fieldset>
 
-                        <div>
-                            <span>Sarapan</span>
-                            <strong>{{ $sarapan ? 'Termasuk' : 'Tidak' }}</strong>
-                        </div>
+                    <fieldset class="opsi-group">
+                        <legend>Preferensi kamar</legend>
+                        <label class="opsi-kartu">
+                            <input type="radio" name="merokok" value="0" @checked(! $merokok)>
+                            <span class="opsi-isi"><strong>Non-smoking</strong><small data-sisa="0">{{ $sisaNon }} kamar tersisa</small></span>
+                        </label>
+                        <label class="opsi-kartu">
+                            <input type="radio" name="merokok" value="1" @checked($merokok)>
+                            <span class="opsi-isi"><strong>Smoking</strong><small data-sisa="1">{{ $sisaSmoking }} kamar tersisa</small></span>
+                        </label>
+                    </fieldset>
 
-                        <div>
-                            <span>Preferensi Merokok</span>
-                            <strong>{{ $merokok ? 'Ya' : 'Tidak' }}</strong>
-                        </div>
-
-                        <div>
-                            <span>Pemandangan</span>
-                            <strong>Termasuk</strong>
-                        </div>
-
-                    </div>
+                    <div class="checkout-alert" data-pesan role="alert" @if (! $pesan) hidden @endif>{{ $pesan }}</div>
 
                 </section>
 
@@ -156,10 +155,10 @@
                         </div>
                     </div>
                     <div class="login-prompt">
-                        <p>Kamar dan harga di atas belum dikunci. Masuk atau daftar untuk mengisi data tamu dan mengonfirmasi reservasi. Anda akan kembali ke halaman ini otomatis.</p>
+                        <p>Pilihan tanggal, sarapan, dan preferensi kamar di atas akan dibawa otomatis. Masuk atau daftar untuk mengisi data tamu dan mengonfirmasi reservasi. Anda akan kembali ke halaman ini.</p>
                         <div class="inline-group">
-                            <a class="button button-gold" href="{{ route('login') }}">Masuk</a>
-                            <a class="button button-outline" href="{{ route('register') }}">Daftar akun baru</a>
+                            <button type="submit" class="button button-gold" data-submit>Masuk untuk melanjutkan →</button>
+                            <button type="submit" name="tujuan" value="daftar" class="button button-outline">Daftar akun baru</button>
                         </div>
                     </div>
                 </section>
@@ -319,7 +318,7 @@
 
                 </section>
 
-                <button type="submit" class="checkout-submit">
+                <button type="submit" class="checkout-submit" data-submit @disabled($pesan)>
                     Konfirmasi Reservasi →
                 </button>
                 @endauth
@@ -344,32 +343,41 @@
 
                 <div class="price-detail">
                     <span>Jumlah Kamar</span>
-                    <strong>{{ $jumlahKamar }} kamar</strong>
+                    <strong data-out="kamar">{{ $jumlahKamar }} kamar</strong>
                 </div>
 
                 <div class="price-detail">
                     <span>Lama Menginap</span>
-                    <strong>{{ $malam }} malam</strong>
+                    <strong data-out="malam">{{ $malam }} malam</strong>
+                </div>
+
+                <div class="price-detail">
+                    <span>Sarapan</span>
+                    <strong data-out="label-sarapan">{{ $sarapan ? 'Termasuk' : 'Tidak' }}</strong>
+                </div>
+
+                <div class="price-detail">
+                    <span>Preferensi Kamar</span>
+                    <strong data-out="label-merokok">{{ $merokok ? 'Smoking' : 'Non-smoking' }}</strong>
                 </div>
 
                 <hr>
 
                 <div class="price-detail">
                     <span>Biaya Kamar</span>
-                    <strong>{{ $rupiah($biaya['kamar']) }}</strong>
+                    <strong data-out="biaya-kamar">{{ $rupiah($biaya['kamar']) }}</strong>
                 </div>
 
                 <div class="price-detail">
                     <span>Biaya Sarapan</span>
-                    <strong>{{ $rupiah($biaya['sarapan']) }}</strong>
+                    <strong data-out="biaya-sarapan">{{ $rupiah($biaya['sarapan']) }}</strong>
                 </div>
-
 
                 <div class="checkout-total">
 
                     <span>Total Pembayaran</span>
 
-                    <strong>{{ $rupiah($biaya['total']) }}</strong>
+                    <strong data-out="total">{{ $rupiah($biaya['total']) }}</strong>
 
                 </div>
 
