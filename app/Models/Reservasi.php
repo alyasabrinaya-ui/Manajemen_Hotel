@@ -47,6 +47,7 @@ class Reservasi extends Model
         'selesai',
         'dibatalkan',
         'kedaluwarsa',
+        'hangus',
     ];
 
     public const SEBELUM_CHECK_IN = [
@@ -63,6 +64,7 @@ class Reservasi extends Model
         'selesai' => 'Selesai',
         'dibatalkan' => 'Dibatalkan',
         'kedaluwarsa' => 'Kedaluwarsa',
+        'hangus' => 'Hangus',
     ];
 
     /**
@@ -123,6 +125,31 @@ class Reservasi extends Model
         }
 
         return $this->status;
+    }
+
+    /**
+     * Batas akhir tamu harus sudah check-in: jam check-in pada tanggal
+     * check-in ditambah "batas check-in" (jam) dari Pengaturan Hotel.
+     * Reservasi yang dibuat setelah jam check-in dihitung dari saat dibuat,
+     * sehingga tamu walk-in tidak langsung hangus.
+     */
+    public function batasCheckIn(): \Carbon\CarbonInterface
+    {
+        $jadwal = $this->tanggal_check_in->copy()
+            ->setTimeFromTimeString((string) Pengaturan::ambil('jam_check_in'));
+
+        if ($this->created_at && $this->created_at->gt($jadwal)) {
+            $jadwal = $this->created_at->copy();
+        }
+
+        return $jadwal->addHours(max(1, Pengaturan::angka('batas_check_in_jam')));
+    }
+
+    /** True bila sudah dibayar/dikonfirmasi tetapi tamu tidak check-in sampai batasnya. */
+    public function sudahLewatBatasCheckIn(): bool
+    {
+        return $this->status === 'dikonfirmasi'
+            && $this->batasCheckIn()->lte(now());
     }
 
     /** Masih menunggu pembayaran dan belum melewati batas waktu. */
