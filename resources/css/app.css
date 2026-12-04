@@ -4108,3 +4108,25 @@ body:has(main.main-admin) .site-footer {
 @media (prefers-reduced-motion: reduce) {
     .kal-hari.dalam-rentang, .kal-hari.pop, .kal-hari[data-peran]::before, [data-out].berubah, .kal-malam { animation: none; }
 }
+
+/* =====================================
+   Menu atas: halaman yang sedang dibuka
+   (tamu, resepsionis, dan pengunjung dibuat sama seperti admin)
+===================================== */
+.site-header:not(.site-header-admin) nav a:not(.button) {
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+.site-header:not(.site-header-admin) nav a:not(.button):hover {
+    background: rgba(255, 255, 255, .09);
+    border-color: rgba(255, 255, 255, .13);
+}
+.site-header:not(.site-header-admin) nav a:not(.button)[aria-current="page"],
+.site-header:not(.site-header-admin) nav a:not(.button)[aria-current="page"]:hover {
+    color: #17233d;
+    background: #d3b77d;
+    border-color: #d3b77d;
+}
+

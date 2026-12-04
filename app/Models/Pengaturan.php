@@ -23,7 +23,6 @@ class Pengaturan extends Model
         'maks_malam' => 'hotel.maks_malam',
         'sarapan_per_malam' => 'hotel.sarapan_per_malam',
         'batas_bayar_menit' => 'hotel.batas_bayar_menit',
-        'batas_bayar_ulang_menit' => 'hotel.batas_bayar_ulang_menit',
         'bank_nama' => 'hotel.bank.name',
         'bank_rekening' => 'hotel.bank.account',
         'bank_pemilik' => 'hotel.bank.holder',

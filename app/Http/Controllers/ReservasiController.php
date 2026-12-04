@@ -38,6 +38,9 @@ class ReservasiController extends Controller
     {
         Gate::authorize('viewAny', Reservasi::class);
 
+        // Daftar selalu memuat status terbaru: yang waktunya habis sudah dibatalkan.
+        $this->service->kedaluwarsakanSemua();
+
         $data = $request->validate([
             'status' => [
                 'nullable',

@@ -9,10 +9,8 @@ return [
     'jam_check_out' => '12:00',
     'maks_malam' => 30,
 
-    // Batas waktu pembayaran (menit) sejak reservasi dibuat, dan perpanjangan
-    // setelah resepsionis menolak bukti bayar agar tamu bisa mengunggah ulang.
+    // Batas waktu pembayaran (menit) sejak reservasi dibuat.
     'batas_bayar_menit' => (int) env('HOTEL_BATAS_BAYAR_MENIT', 120),
-    'batas_bayar_ulang_menit' => (int) env('HOTEL_BATAS_BAYAR_ULANG_MENIT', 120),
 
     // Kalender ketersediaan: tanggal terjauh yang bisa dipesan (hari dari hari ini).
     'kalender_maks_hari' => 365,

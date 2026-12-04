@@ -3,7 +3,10 @@
 @section('content')
 <div class="spread section-heading">
     <h1>Laporan hotel</h1>
-    <a class="button" href="{{ route('admin.laporan.pdf', compact('awal', 'akhir')) }}">Unduh PDF</a>
+    <div class="inline-group">
+        <a class="button button-outline" href="{{ route('admin.laporan.excel', compact('awal', 'akhir')) }}">Unduh Excel</a>
+        <a class="button" href="{{ route('admin.laporan.pdf', compact('awal', 'akhir')) }}">Unduh PDF</a>
+    </div>
 </div>
 <form class="filters" method="GET" action="{{ route('admin.laporan') }}">
     <x-field name="awal" label="Dari tanggal" type="date" :value="$awal" required />
@@ -19,7 +22,7 @@
     </section>
     <section class="panel">
         <h2>Pendapatan</h2>
-        <p class="muted">Pembayaran valid menurut tanggal verifikasi.</p>
+        <p class="muted">Pembayaran valid menurut tanggal bayar.</p>
         <p class="report-total">Rp {{ number_format((float) $pendapatan, 2, ',', '.') }}</p>
         @include('admin.laporan-pembayaran')
         {{ $pembayaran->links() }}

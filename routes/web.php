@@ -85,6 +85,7 @@ Route::middleware('auth')->group(function () {
             Route::get('dashboard', [LaporanController::class, 'dashboard'])->name('dashboard');
             Route::get('laporan', [LaporanController::class, 'index'])->name('laporan');
             Route::get('laporan/pdf', [LaporanController::class, 'index'])->name('laporan.pdf');
+            Route::get('laporan/excel', [LaporanController::class, 'index'])->name('laporan.excel');
         });
         Route::get('pengaturan', [PengaturanController::class, 'edit'])
             ->middleware('can:kelola-konfigurasi')->name('pengaturan');

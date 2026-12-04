@@ -11,46 +11,46 @@
 <div class="admin-dashboard">
     <header class="admin-page-header dashboard-header">
         <div>
-            <span class="eyebrow">RINGKASAN OPERASIONAL</span>
+            <span class="eyebrow">ADMIN</span>
             <p class="admin-date">{{ config('hotel.nama') }} <span aria-hidden="true">·</span> {{ today()->format('d M Y') }}</p>
-            <h1>Dashboard Hotel</h1>
-            <p class="admin-page-description">Pantau pendapatan, kondisi kamar, aktivitas menginap, dan performa hotel dalam satu tampilan.</p>
+            <h1>Dashboard</h1>
+            <p class="admin-page-description">Pendapatan, kondisi kamar, dan jumlah tamu hotel.</p>
         </div>
         <div class="dashboard-header-note">
-            <span class="dashboard-note-label">PANEL ADMINISTRASI</span>
-            <strong>{{ config('hotel.nama') }}</strong>
-            <span>Ikhtisar kinerja hotel</span>
+            <span class="dashboard-note-label">LOGIN SEBAGAI</span>
+            <strong>{{ auth()->user()->name }}</strong>
+            <span>Admin</span>
         </div>
     </header>
 
     <section class="admin-section">
         <div class="admin-section-heading">
             <div>
-                <span class="eyebrow">KEUANGAN</span>
+                <span class="eyebrow">PENDAPATAN</span>
                 <h2>Pendapatan</h2>
-                <p class="muted">Dihitung dari pembayaran yang sudah dikonfirmasi resepsionis.</p>
+                <p class="muted">Hanya pembayaran yang sudah dicek resepsionis.</p>
             </div>
         </div>
         <div class="metric-grid">
             <article class="panel metric metric-card">
                 <span class="metric-label">Pendapatan hari ini</span>
                 <strong>{{ $rp($pendapatan['hari_ini']) }}</strong>
-                <span class="metric-footnote">Pembayaran terverifikasi hari ini</span>
+                <span class="metric-footnote">Pembayaran valid hari ini</span>
             </article>
             <article class="panel metric metric-card">
                 <span class="metric-label">Pendapatan bulan ini</span>
                 <strong>{{ $rp($pendapatan['bulan_ini']) }}</strong>
-                <span class="metric-footnote">Akumulasi bulan berjalan</span>
+                <span class="metric-footnote">Sejak awal bulan</span>
             </article>
             <article class="panel metric metric-card">
                 <span class="metric-label">Total pembayaran valid</span>
                 <strong>{{ $rp($pendapatan['total']) }}</strong>
-                <span class="metric-footnote">Seluruh pembayaran terkonfirmasi</span>
+                <span class="metric-footnote">Semua pembayaran valid</span>
             </article>
             <article class="panel metric metric-card">
-                <span class="metric-label">Transaksi valid bulan ini</span>
+                <span class="metric-label">Jumlah transaksi bulan ini</span>
                 <strong>{{ $transaksiBulan }}</strong>
-                <span class="metric-footnote">Transaksi terverifikasi</span>
+                <span class="metric-footnote">Pembayaran valid</span>
             </article>
         </div>
     </section>
@@ -58,40 +58,40 @@
     <section class="admin-section">
         <div class="admin-section-heading">
             <div>
-                <span class="eyebrow">INVENTARIS</span>
+                <span class="eyebrow">KAMAR</span>
                 <h2>Kamar &amp; okupansi</h2>
-                <p class="muted">Ringkasan kondisi seluruh kamar hotel.</p>
+                <p class="muted">Status semua kamar saat ini. Okupansi = kamar terisi dibagi kamar yang tidak sedang perawatan.</p>
             </div>
         </div>
         <div class="metric-grid">
-            <article class="panel metric metric-card"><span class="metric-label">Total kamar</span><strong>{{ $totalKamar }}</strong><span class="metric-footnote">Seluruh inventaris kamar</span></article>
-            <article class="panel metric metric-card"><span class="metric-label">Tersedia</span><strong>{{ $statusKamar['tersedia'] }}</strong><span class="metric-footnote">Siap menerima tamu</span></article>
-            <article class="panel metric metric-card"><span class="metric-label">Terisi</span><strong>{{ $statusKamar['terisi'] }}</strong><span class="metric-footnote">Dipesan atau sedang dipakai</span></article>
-            <article class="panel metric metric-card"><span class="metric-label">Dibersihkan</span><strong>{{ $statusKamar['dibersihkan'] }}</strong><span class="metric-footnote">Dalam proses housekeeping</span></article>
-            <article class="panel metric metric-card"><span class="metric-label">Perawatan</span><strong>{{ $statusKamar['perawatan'] }}</strong><span class="metric-footnote">Tidak tersedia untuk dipesan</span></article>
-            <article class="panel metric metric-card metric-card-highlight"><span class="metric-label">Okupansi</span><strong>{{ number_format($okupansi, 1, ',', '.') }}%</strong><span class="metric-footnote">Persentase kamar terisi</span></article>
+            <article class="panel metric metric-card"><span class="metric-label">Total kamar</span><strong>{{ $totalKamar }}</strong><span class="metric-footnote">Semua kamar</span></article>
+            <article class="panel metric metric-card"><span class="metric-label">Kosong</span><strong>{{ $statusKamar['tersedia'] }}</strong><span class="metric-footnote">Siap dipesan</span></article>
+            <article class="panel metric metric-card"><span class="metric-label">Terisi</span><strong>{{ $statusKamar['terisi'] }}</strong><span class="metric-footnote">Sedang ditempati tamu</span></article>
+            <article class="panel metric metric-card"><span class="metric-label">Dibersihkan</span><strong>{{ $statusKamar['dibersihkan'] }}</strong><span class="metric-footnote">Sedang dibersihkan</span></article>
+            <article class="panel metric metric-card"><span class="metric-label">Perawatan</span><strong>{{ $statusKamar['perawatan'] }}</strong><span class="metric-footnote">Tidak bisa dipesan</span></article>
+            <article class="panel metric metric-card metric-card-highlight"><span class="metric-label">Okupansi</span><strong>{{ number_format($okupansi, 1, ',', '.') }}%</strong><span class="metric-footnote">Kamar terisi saat ini</span></article>
         </div>
     </section>
 
     <section class="admin-section">
         <div class="admin-section-heading">
             <div>
-                <span class="eyebrow">AKTIVITAS HARIAN</span>
-                <h2>Aktivitas menginap</h2>
-                <p class="muted">Statistik harian. Penerimaan, verifikasi pembayaran, check-in, dan check-out ditangani resepsionis.</p>
+                <span class="eyebrow">HARI INI</span>
+                <h2>Tamu hari ini</h2>
+                <p class="muted">Check-in dan check-out dicatat oleh resepsionis.</p>
             </div>
         </div>
         <div class="metric-grid">
-            <article class="panel metric metric-card"><span class="metric-label">Check-in tercatat hari ini</span><strong>{{ $ringkas['check_in_hari_ini'] }}</strong><span class="metric-footnote">Kedatangan terjadwal hari ini</span></article>
-            <article class="panel metric metric-card"><span class="metric-label">Check-out tercatat hari ini</span><strong>{{ $ringkas['check_out_hari_ini'] }}</strong><span class="metric-footnote">Keberangkatan hari ini</span></article>
-            <article class="panel metric metric-card"><span class="metric-label">Sedang menginap</span><strong>{{ $ringkas['sedang_menginap'] }}</strong><span class="metric-footnote">Tamu yang masih berada di hotel</span></article>
+            <article class="panel metric metric-card"><span class="metric-label">Check-in hari ini</span><strong>{{ $ringkas['check_in_hari_ini'] }}</strong><span class="metric-footnote">Tamu yang sudah check-in</span></article>
+            <article class="panel metric metric-card"><span class="metric-label">Check-out hari ini</span><strong>{{ $ringkas['check_out_hari_ini'] }}</strong><span class="metric-footnote">Tamu yang sudah check-out</span></article>
+            <article class="panel metric metric-card"><span class="metric-label">Sedang menginap</span><strong>{{ $ringkas['sedang_menginap'] }}</strong><span class="metric-footnote">Tamu yang masih di hotel</span></article>
         </div>
     </section>
 
     <section class="admin-section admin-analytics-grid">
         <article class="panel admin-chart-panel">
             <div class="panel-heading">
-                <div><span class="eyebrow">TREN KEUANGAN</span><h2>Pendapatan 7 hari terakhir</h2></div>
+                <div><span class="eyebrow">PENDAPATAN</span><h2>Pendapatan 7 hari terakhir</h2></div>
             </div>
             <div class="chart-7">
                 @foreach ($grafik as $titik)
@@ -106,7 +106,7 @@
 
         <article class="panel admin-breakdown-panel">
             <div class="panel-heading">
-                <div><span class="eyebrow">STATUS</span><h2>Reservasi per status</h2></div>
+                <div><span class="eyebrow">RESERVASI</span><h2>Reservasi per status</h2></div>
             </div>
             @foreach ($statusReservasi as $status => $jumlah)
                 <div class="bar-row">
@@ -121,9 +121,9 @@
     <section class="admin-section admin-analytics-grid">
         <article class="panel admin-breakdown-panel">
             <div class="panel-heading">
-                <div><span class="eyebrow">LAYANAN</span><h2>Layanan tambahan bulan ini</h2></div>
+                <div><span class="eyebrow">TAMBAHAN</span><h2>Sarapan &amp; smoking room bulan ini</h2></div>
             </div>
-            <p class="muted stat-note">Dari {{ $jumlahBulan }} reservasi (tidak termasuk yang dibatalkan atau kedaluwarsa).</p>
+            <p class="muted stat-note">Dari {{ $jumlahBulan }} reservasi yang pembayarannya sudah dikonfirmasi bulan ini.</p>
             @foreach ($tambahan as $nama => $jumlah)
                 <div class="bar-row">
                     <span>{{ $nama }}</span>
@@ -131,14 +131,14 @@
                     <b>{{ $jumlah }}</b>
                 </div>
             @endforeach
-            <p class="admin-panel-total"><strong>Pendapatan tambahan:</strong> {{ $rp($pendapatanTambahan) }}</p>
+            <p class="admin-panel-total"><strong>Pendapatan sarapan (sudah dibayar):</strong> {{ $rp($pendapatanTambahan) }}</p>
         </article>
 
         <article class="panel admin-breakdown-panel">
             <div class="panel-heading">
-                <div><span class="eyebrow">PREFERENSI TAMU</span><h2>Pemesanan per tipe kamar</h2></div>
+                <div><span class="eyebrow">KAMAR</span><h2>Pemesanan per tipe kamar</h2></div>
             </div>
-            <p class="muted stat-note">Jumlah pemesanan pada bulan ini.</p>
+            <p class="muted stat-note">Jumlah pesanan bulan ini.</p>
             @forelse ($perTipe as $tipe)
                 <div class="bar-row">
                     <span>{{ $tipe->nama_tipe }}</span>
@@ -153,11 +153,11 @@
 
     <section class="admin-section">
         <div class="admin-section-heading">
-            <div><span class="eyebrow">AKUN</span><h2>Pengguna</h2><p class="muted">Ringkasan jumlah pengguna berdasarkan peran.</p></div>
+            <div><span class="eyebrow">AKUN</span><h2>Pengguna</h2><p class="muted">Jumlah akun menurut perannya.</p></div>
         </div>
         <div class="metric-grid">
             @foreach ($pengguna as $peran => $jumlah)
-                <article class="panel metric metric-card"><span class="metric-label">{{ $peran }}</span><strong>{{ $jumlah }}</strong><span class="metric-footnote">Akun terdaftar</span></article>
+                <article class="panel metric metric-card"><span class="metric-label">{{ $peran }}</span><strong>{{ $jumlah }}</strong><span class="metric-footnote">Akun</span></article>
             @endforeach
         </div>
     </section>

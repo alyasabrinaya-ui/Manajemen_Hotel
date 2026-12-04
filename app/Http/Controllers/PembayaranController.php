@@ -114,6 +114,6 @@ public function bukti(Reservasi $reservasi)
 
         $this->service->tolakPembayaran($reservasi, $request->user(), $pembayaranId, $versi, $data['alasan']);
 
-        return back()->with('success', 'Pembayaran ditolak. Tamu diminta mengunggah bukti yang benar sebelum batas waktu baru.');
+        return back()->with('success', 'Pembayaran ditolak. Reservasi dibatalkan dan kamar tersedia kembali.');
     }
 }

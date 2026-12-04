@@ -250,6 +250,12 @@ if (reservationPage) {
         return row;
     }
 
+    // Hitung mundur di salah satu baris habis: muat ulang daftar supaya
+    // reservasi yang dibatalkan otomatis langsung tampil berstatus batal.
+    document.addEventListener('countdown:habis', () => {
+        load(currentPage, 'Waktu pembayaran habis. Reservasi dibatalkan otomatis.');
+    });
+
     async function load(page = 1, message = '') {
         const version = ++loadVersion;
 
@@ -513,7 +519,8 @@ function formatSisa(detik) {
 /**
  * Hitung mundur berbasis sisa detik dari server (bukan jam perangkat),
  * sehingga tidak terpengaruh jam komputer tamu yang salah. Saat habis,
- * halaman dimuat ulang agar status terbaru (kedaluwarsa) tampil.
+ * server langsung membatalkan reservasi (status kedaluwarsa) begitu halaman
+ * dimuat ulang, jadi halaman cukup dimuat ulang satu kali.
  */
 function jalankanCountdown(sisaAwal, perbarui, saatHabis) {
     const mulai = performance.now();
@@ -530,9 +537,13 @@ function jalankanCountdown(sisaAwal, perbarui, saatHabis) {
 }
 
 function mulaiCountdownInline(node) {
+    const awal = parseInt(node.dataset.countdownInline, 10);
+
     jalankanCountdown(
-        parseInt(node.dataset.countdownInline, 10),
-        (sisa) => { node.textContent = sisa > 0 ? `Bayar dalam ${formatSisa(sisa)}` : 'Waktu pembayaran habis'; }
+        awal,
+        (sisa) => { node.textContent = sisa > 0 ? `Bayar dalam ${formatSisa(sisa)}` : 'Waktu pembayaran habis, reservasi dibatalkan'; },
+        // Hanya bila hitung mundur benar-benar berjalan di layar ini.
+        () => { if (awal > 0) document.dispatchEvent(new CustomEvent('countdown:habis')); }
     );
 }
 
@@ -546,12 +557,36 @@ document.querySelectorAll('[data-countdown]').forEach((kotak) => {
             kotak.classList.toggle('mendesak', sisa > 0 && sisa <= 600);
             if (sisa <= 0) {
                 kotak.classList.add('habis');
-                if (catatan) catatan.textContent = 'Waktu pembayaran habis. Halaman dimuat ulang...';
+                if (catatan) catatan.textContent = 'Waktu pembayaran habis. Reservasi dibatalkan otomatis.';
             }
         },
-        () => setTimeout(() => window.location.reload(), 1500)
+        () => {
+            // Muat ulang sekali agar status "kedaluwarsa" tampil. Penjaga ini
+            // mencegah reload berulang bila server belum sempat memperbarui.
+            const kunci = `countdown-reload:${window.location.pathname}`;
+            let terakhir = 0;
+            try { terakhir = parseInt(sessionStorage.getItem(kunci) || '0', 10); } catch (e) { /* abaikan */ }
+            if (Date.now() - terakhir < 15000) return;
+            try { sessionStorage.setItem(kunci, String(Date.now())); } catch (e) { /* abaikan */ }
+            window.location.reload();
+        }
     );
 });
+
+// Menu atas di beranda: "Kamar & Suite" atau "Kalender" menyala sesuai bagian yang dibuka.
+(() => {
+    const tautan = [...document.querySelectorAll('[data-nav-hash]')];
+    if (!tautan.length) return;
+    const sinkron = () => {
+        const sasaran = window.location.hash === '#kalender' ? 'kalender' : 'katalog';
+        tautan.forEach((a) => {
+            if (a.dataset.navHash === sasaran) a.setAttribute('aria-current', 'page');
+            else a.removeAttribute('aria-current');
+        });
+    };
+    sinkron();
+    window.addEventListener('hashchange', sinkron);
+})();
 
 // Galeri foto kamar
 document.querySelectorAll('[data-galeri]').forEach((galeri) => {
