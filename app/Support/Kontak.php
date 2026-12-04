@@ -11,7 +11,6 @@ class Kontak
     public const STATUS_PERNIKAHAN = [
         'belum_menikah' => 'Belum Menikah',
         'menikah' => 'Menikah',
-        'cerai' => 'Cerai',
     ];
 
     /** Nomor HP Indonesia dalam format lokal: 08xxxxxxxxxx (9–14 digit). */
@@ -88,7 +87,7 @@ class Kontak
             'email.email' => 'Format email tidak valid.',
             'no_hp.regex' => 'Format nomor HP tidak valid. Gunakan 08xxxxxxxxxx atau +62xxxxxxxxxx.',
             'status_pernikahan.required' => 'Status pernikahan wajib dipilih.',
-            'status_pernikahan.in' => 'Status pernikahan tidak valid. Pilih Belum Menikah, Menikah, atau Cerai.',
+            'status_pernikahan.in' => 'Status pernikahan tidak valid. Pilih Belum Menikah atau Menikah.',
         ];
     }
 
