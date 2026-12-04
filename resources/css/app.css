@@ -4443,3 +4443,99 @@ body:has(main.main-admin) .site-footer {
         grid-column: 1 / -1;
     }
 }
+/* =========================================
+   ARUNASTAY - TOMBOL DETAIL RESERVASI
+   ========================================= */
+
+.reservation-detail-page .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 12px 18px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font-size: .88rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background .2s ease, color .2s ease,
+                border-color .2s ease, transform .2s ease;
+}
+
+/* Tombol utama */
+.reservation-detail-page .button:not(.button-danger):not(.button-outline):not(.button-gold) {
+    background: #14213d !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    border-color: #14213d !important;
+}
+
+/* Tombol tolak dan batalkan */
+.reservation-detail-page .button.button-danger {
+    background: #b42318 !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    border-color: #b42318 !important;
+    box-shadow: 0 4px 12px rgba(180, 35, 24, .16);
+}
+
+.reservation-detail-page .button.button-danger:hover:not(:disabled) {
+    background: #8f1d16 !important;
+    color: #ffffff !important;
+    border-color: #8f1d16 !important;
+}
+
+/* Tombol kembali */
+.reservation-detail-page .button.button-outline {
+    background: #ffffff !important;
+    color: #14213d !important;
+    border-color: #cdbf9d !important;
+}
+
+/* Tombol emas */
+.reservation-detail-page .button.button-gold {
+    background: #d0b477 !important;
+    color: #14213d !important;
+    border-color: #c6a766 !important;
+}
+
+/* Hover */
+.reservation-detail-page .button:not(:disabled):hover {
+    transform: translateY(-1px);
+}
+
+/* Tombol pembayaran */
+.reservation-detail-page .payment-card form .button {
+    width: 100%;
+    min-height: 48px;
+}
+
+/* Check-in dan check-out */
+.reservation-detail-page .detail-panel form > .button {
+    min-width: 190px;
+}
+
+/* Fokus keyboard */
+.reservation-detail-page .button:focus-visible {
+    outline: 3px solid #d0b477;
+    outline-offset: 3px;
+}
+
+/* Nonaktif */
+.reservation-detail-page .button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+@media (max-width: 640px) {
+    .reservation-detail-page .payment-card form .button,
+    .reservation-detail-page .detail-panel form > .button {
+        width: 100%;
+    }
+}
+
