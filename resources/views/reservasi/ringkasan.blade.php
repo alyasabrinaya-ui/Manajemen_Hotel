@@ -156,9 +156,20 @@
                     </div>
                     <div class="login-prompt">
                         <p>Pilihan tanggal, sarapan, dan preferensi kamar di atas akan dibawa otomatis. Masuk atau daftar untuk mengisi data tamu dan mengonfirmasi reservasi. Anda akan kembali ke halaman ini.</p>
-                        <div class="inline-group">
-                            <button type="submit" class="button button-gold" data-submit>Masuk untuk melanjutkan →</button>
-                            <button type="submit" name="tujuan" value="daftar" class="button button-outline">Daftar akun baru</button>
+                       <div class="aruna-actions">
+                        <button type="submit"
+                                class="aruna-action aruna-action--gold"
+                                data-submit>
+                            Masuk untuk melanjutkan
+                            <span aria-hidden="true">→</span>
+                        </button>
+
+                        <button type="submit"
+                                name="tujuan"
+                                value="daftar"
+                                class="aruna-action aruna-action--outline">
+                            Daftar akun baru
+                        </button>
                         </div>
                     </div>
                 </section>
@@ -318,9 +329,13 @@
 
                 </section>
 
-                <button type="submit" class="checkout-submit" data-submit @disabled($pesan)>
-                    Konfirmasi Reservasi →
-                </button>
+            <button type="submit"
+                    class="checkout-submit aruna-action aruna-action--gold aruna-action--full"
+                    data-submit
+                    @disabled($pesan)>
+                Konfirmasi Reservasi
+                <span aria-hidden="true">→</span>
+            </button>
                 @endauth
 
             </form>

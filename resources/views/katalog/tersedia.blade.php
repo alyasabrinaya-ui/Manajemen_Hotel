@@ -29,8 +29,10 @@
                 <span class="muted">· {{ $malam }} malam</span>
             </p>
         </div>
-        <a class="button button-outline button-small"
-           href="{{ route('katalog.tersedia', array_filter(['tipe_kamar_id' => $data['tipe_kamar_id'] ?? null])) }}">Ubah tanggal</a>
+        <a class="aruna-action aruna-action--navy aruna-action--compact"
+   href="{{ route('katalog.tersedia', array_filter(['tipe_kamar_id' => $data['tipe_kamar_id'] ?? null])) }}">
+    Ubah tanggal <span aria-hidden="true">→</span>
+    </a>
     </div>
 
     <div class="spread section-heading">
@@ -54,7 +56,10 @@
                             <input type="hidden" name="jumlah_tamu" value="{{ $data['jumlah_tamu'] }}">
                         @endif
                         <input type="hidden" name="jumlah_kamar" value="{{ $data['jumlah_kamar'] ?? 1 }}">
-                        <button class="button button-gold" type="submit">Pilih Kamar Ini</button>
+                        <button class="aruna-action aruna-action--gold aruna-action--full"
+                            type="submit">
+                        Pilih kamar ini <span aria-hidden="true">→</span>
+                    </button>
                     </form>
                 @endunless
             </x-kartu-kamar>
