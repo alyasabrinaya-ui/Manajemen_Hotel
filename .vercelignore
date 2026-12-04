@@ -1,0 +1,13 @@
+.env
+.env.*
+/.git
+/.github
+/node_modules
+/vendor
+/tests
+/.idea
+/.vscode
+/storage/logs/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
